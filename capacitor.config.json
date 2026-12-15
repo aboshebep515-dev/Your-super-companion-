@@ -1,0 +1,6 @@
+{
+  "appId": "com.supercompanion.ai",
+  "appName": "رفيقك الخارق",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
