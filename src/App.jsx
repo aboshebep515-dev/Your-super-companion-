@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Vault from "./Vault.jsx";
+import ReportHub from "./ReportHub.jsx";
 import {
   Plus, Send, Mic, MoreHorizontal, FolderKanban,
   CalendarDays, Bell, Settings, Shield, Brain,
@@ -491,12 +492,7 @@ export default function App() {
           </section>
         )}
 
-        {section === "alerts" && (
-          <section className="panel">
-            <SectionTitle title="تنبيهاتي" />
-            <Empty text="سيتم بناء نظام المواعيد والإشعارات في المرحلة التالية." />
-          </section>
-        )}
+        {section === "alerts" && <ReportHub />}
 
         {section === "github" && (
           <section className="panel">
