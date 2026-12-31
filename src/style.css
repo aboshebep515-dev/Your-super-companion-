@@ -522,3 +522,5 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .settings-exit-row .section-title{margin:0}
 .settings-exit-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border:1px solid #e9c879aa;border-radius:22px;color:#ffe9b4;background:linear-gradient(135deg,#164574,#0b2445);box-shadow:0 0 15px #e9c87930,0 6px 16px #0003;font-size:13px;font-weight:700}
 .settings-exit-button:active{transform:scale(.96)}
+
+.vault-pin-active{color:#f4d58a;filter:drop-shadow(0 0 7px #e9c87999)}
