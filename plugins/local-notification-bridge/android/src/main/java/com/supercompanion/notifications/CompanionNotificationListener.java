@@ -27,6 +27,8 @@ public class CompanionNotificationListener extends NotificationListenerService {
         while (ITEMS.size() > MAX_ITEMS) ITEMS.removeLast();
     }
 
+    public static synchronized void clear() { ITEMS.clear(); }
+
     public static synchronized List<NotificationItem> snapshot() {
         return Collections.unmodifiableList(new ArrayList<>(ITEMS));
     }
