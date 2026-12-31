@@ -444,3 +444,10 @@ input::placeholder,
 .vault-modal header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .vault-modal pre{max-height:55vh;overflow:auto;padding:13px;border-radius:10px;background:#101827;color:#f2f5fa;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 @media(min-width:600px){.vault-editor-grid{grid-template-columns:1fr 1fr}}
+
+.vault-search{display:flex;align-items:center;gap:10px}
+.vault-search input{flex:1;min-width:0}
+.vault-voice-button{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border:1px solid #526782;border-radius:50%;color:#f2f5fa;background:#263c57}
+.vault-voice-button:active{transform:scale(.96)}
+.vault-voice-status{margin:-8px 2px 12px;color:#9fb6d2;font-size:12px;line-height:1.6}
+.vault-edit-content{width:100%;min-height:220px;max-height:55vh;overflow:auto;margin:14px 0;padding:13px;border:1px solid #34465e;border-radius:10px;outline:0;color:#f2f5fa;background:#101827;white-space:pre-wrap;line-height:1.65}
