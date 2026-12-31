@@ -550,3 +550,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .report-card h3{margin:12px 0 7px;font-size:15px;color:#f2f7ff}
 .report-content{margin:0;color:#c7d8e9;line-height:1.75;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .report-date{display:block;margin-top:12px;color:#8eaac4;font-size:10px}
+
+
+/* Local Android notification access */
+.report-security-note{display:flex;align-items:flex-start;gap:10px;margin:12px 0;padding:13px;border:1px solid #3b5876;border-radius:12px;color:#c8d8e9;background:#142b47;font-size:12px;line-height:1.8}
+.report-security-note svg{flex:0 0 auto;color:#73d6b4;margin-top:2px}
+.notification-access-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:14px;border:1px solid #344d68;border-radius:13px;background:#182d48}
+.notification-access-card>div{display:flex;flex-direction:column;gap:6px}
+.notification-access-card small{color:#9fb2c9;font-size:12px;line-height:1.6}
+.notification-state{padding:5px 10px;border-radius:20px;background:#51363a;color:#ffb7b7;font-size:11px}
+.notification-state.on{background:#174b42;color:#9af0d4}
+.secondary-button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:9px;margin:10px 0;border:1px solid #54708e;border-radius:12px;color:#eaf5ff;background:#1c3553}
+.secondary-button:disabled{opacity:.55}
+.notification-item{margin:9px 0;padding:13px;border:1px solid #34465e;border-radius:12px;background:#182538}
+.notification-item small,.notification-item time{display:block;color:#91a8c1;font-size:10px;overflow-wrap:anywhere}
+.notification-item strong{display:block;margin:7px 0;color:#f2f5fa}
+.notification-item p{margin:0 0 9px;color:#c5d2e2;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
