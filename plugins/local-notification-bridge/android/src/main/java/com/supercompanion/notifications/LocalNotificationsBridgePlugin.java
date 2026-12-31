@@ -47,6 +47,12 @@ public class LocalNotificationsBridgePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void clearRecent(PluginCall call) {
+        CompanionNotificationListener.clear();
+        call.resolve();
+    }
+
+    @PluginMethod
     public void getRecent(PluginCall call) {
         JSArray items = new JSArray();
         for (CompanionNotificationListener.NotificationItem item : CompanionNotificationListener.snapshot()) {
