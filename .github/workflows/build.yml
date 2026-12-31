@@ -40,6 +40,9 @@ jobs:
       - name: Verify worker JavaScript syntax
         run: node --check worker.js
 
+      - name: Run worker security regression tests
+        run: npm test
+
       - name: Verify project build
         run: npm run build
 
