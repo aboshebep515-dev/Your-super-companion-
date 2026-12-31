@@ -11,6 +11,12 @@ on:
     branches:
       - main
 
+# Avoid several Android Gradle builds competing for the same hosted runners.
+# Only the newest build for this branch needs to finish.
+concurrency:
+  group: super-companion-build-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -56,7 +62,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --max-workers=2
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
