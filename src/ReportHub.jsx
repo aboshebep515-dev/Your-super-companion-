@@ -1,17 +1,9 @@
 import { useMemo, useState } from "react";
-import { Bell, CheckCircle2, Circle, ClipboardList, Search, Trash2, Plus, ShieldCheck } from "lucide-react";
+import { Bell, CheckCircle2, Circle, ClipboardList, Search, Trash2, Plus, ShieldCheck, Download } from "lucide-react";
+import { filterReports, loadReports, saveReports } from "./report-store.js";
 
-const KEY = "super_companion_report_inbox_v1";
 const SOURCES = ["ChatGPT", "Claude", "Gemini", "SANA", "Facebook", "Messenger", "WhatsApp", "Telegram", "مصدر آخر"];
-
-function loadReports() {
-  try {
-    const value = JSON.parse(localStorage.getItem(KEY) || "[]");
-    return Array.isArray(value) ? value.filter(x => x && typeof x.body === "string") : [];
-  } catch {
-    return [];
-  }
-}
+const MAX_REPORT_CHARS = 200000;
 
 export default function ReportHub() {
   const [reports, setReports] = useState(loadReports);
@@ -23,15 +15,23 @@ export default function ReportHub() {
   const [error, setError] = useState("");
 
   function persist(next) {
+    if (!saveReports(next)) {
+      setError("تعذر حفظ التقرير محليًا. لم تتغير القائمة المحفوظة؛ قد تكون مساحة التخزين ممتلئة.");
+      return false;
+    }
     setReports(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); }
-    catch { setError("تعذر حفظ التقرير محليًا. قد تكون مساحة التخزين ممتلئة."); }
+    setError("");
+    return true;
   }
 
   function addReport() {
     const content = body.trim();
     if (!content) {
       setError("الصق نص التقرير أو الرسالة أولًا.");
+      return;
+    }
+    if (content.length > MAX_REPORT_CHARS) {
+      setError("التقرير أطول من الحد المسموح (200 ألف حرف). قسّمه إلى أجزاء.");
       return;
     }
     const item = {
@@ -43,10 +43,10 @@ export default function ReportHub() {
       receivedAt: new Date().toISOString(),
       origin: "user_forwarded"
     };
-    persist([item, ...reports]);
-    setTitle("");
-    setBody("");
-    setError("");
+    if (persist([item, ...reports])) {
+      setTitle("");
+      setBody("");
+    }
   }
 
   function toggleReviewed(id) {
@@ -60,14 +60,31 @@ export default function ReportHub() {
     persist(reports.filter(item => item.id !== id));
   }
 
-  const visible = useMemo(() => reports.filter(item => {
-    const matchesFilter = filter === "all" || item.status === filter;
-    const needle = query.trim().toLocaleLowerCase();
-    const matchesQuery = !needle || [item.source, item.title, item.body]
-      .some(value => value.toLocaleLowerCase().includes(needle));
-    return matchesFilter && matchesQuery;
-  }), [reports, filter, query]);
+  function exportReports() {
+    try {
+      const backup = {
+        format: "super-companion-report-backup",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        reports
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "super-companion-reports-backup.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setError("");
+    } catch {
+      setError("تعذر إنشاء نسخة التقارير الاحتياطية.");
+    }
+  }
 
+  const visible = useMemo(
+    () => filterReports(reports, filter, query),
+    [reports, filter, query]
+  );
   const newCount = reports.filter(item => item.status === "new").length;
 
   return (
@@ -82,7 +99,7 @@ export default function ReportHub() {
 
       <div className="report-security-note">
         <ShieldCheck size={18}/>
-        <span>هذه النسخة تستقبل ما تحيله إليها يدويًا فقط. لا تقرأ إشعارات الهاتف أو حسابات الوكلاء تلقائيًا، ولا ترسل ردودًا.</span>
+        <span>هذه النسخة تستقبل ما تحيله إليها يدويًا فقط. لا تقرأ إشعارات الهاتف أو حسابات الوكلاء تلقائيًا، ولا ترسل ردودًا. المحتوى محفوظ محليًا وغير مشفّر.</span>
       </div>
 
       <div className="report-compose">
@@ -106,6 +123,7 @@ export default function ReportHub() {
           <button className={filter === "new" ? "active" : ""} onClick={() => setFilter("new")}>جديدة ({newCount})</button>
           <button className={filter === "reviewed" ? "active" : ""} onClick={() => setFilter("reviewed")}>تمت مراجعتها ({reports.length - newCount})</button>
         </div>
+        <button className="primary-button report-export-button" onClick={exportReports} disabled={reports.length === 0}><Download size={17}/> تصدير التقارير</button>
       </div>
 
       {visible.length === 0 && <div className="empty-state">{reports.length ? "لا توجد نتائج مطابقة." : "لا توجد تقارير محفوظة بعد. يمكنك لصق أول تقرير هنا."}</div>}
