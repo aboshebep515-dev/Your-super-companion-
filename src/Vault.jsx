@@ -42,10 +42,12 @@ export default function Vault() {
   const [codeTitle, setCodeTitle] = useState("");
   const [codeText, setCodeText] = useState("");
   const [editing, setEditing] = useState(null);
+  const [preview, setPreview] = useState(null);
   const [error, setError] = useState("");
   const [voiceStatus, setVoiceStatus] = useState("");
   const [voiceListening, setVoiceListening] = useState(false);
   const recognitionRef = useRef(null);
+  const previewUrlRef = useRef(null);
   const fileRef = useRef(null);
   const imageRef = useRef(null);
   const mediaRef = useRef(null);
@@ -60,7 +62,7 @@ export default function Vault() {
     }
   }
 
-  useEffect(() => { refresh(); return () => { try { recognitionRef.current?.stop(); } catch {} }; }, []);
+  useEffect(() => { refresh(); return () => { try { recognitionRef.current?.stop(); } catch {} if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current); }; }, []);
 
   function startVoiceSearch() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -136,6 +138,22 @@ export default function Vault() {
     } catch { setError("تعذر حذف العنصر."); }
   }
 
+  function openPreview(item) {
+    if (!item.blob) {
+      if (item.kind === "note" || item.kind === "code") setEditing(item);
+      return;
+    }
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = URL.createObjectURL(item.blob);
+    setPreview({ item, url: previewUrlRef.current });
+  }
+
+  function closePreview() {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = null;
+    setPreview(null);
+  }
+
   async function downloadItem(item) {
     if (!item.blob) {
       const blob = new Blob([item.content || ""], { type: item.kind === "code" ? "text/plain;charset=utf-8" : "text/plain;charset=utf-8" });
@@ -187,7 +205,7 @@ export default function Vault() {
     <div className="vault-list-heading"><h3>محتويات الخزنة</h3><span>{filtered.length} عنصر</span></div>
     {filtered.length === 0 ? <EmptyVault query={query}/> : <div className="vault-items">
       {filtered.map(item=>{const Icon=iconFor(item.kind);return <article className="vault-item" key={item.id}>
-        <button className="vault-item-main" onClick={()=>item.kind==="note"||item.kind==="code"?setEditing(item):downloadItem(item)}>
+        <button className="vault-item-main" onClick={()=>item.kind==="note"||item.kind==="code"?setEditing(item):openPreview(item)}>
           <Icon size={22}/><span><strong>{item.title}</strong><small>{labelFor(item.kind)} · {new Date(item.createdAt).toLocaleDateString("ar")}{item.size ? ` · ${(item.size/1024/1024).toFixed(2)} MB` : ""}</small></span>
         </button>
         <button className="plain-icon" aria-label="تنزيل" onClick={()=>downloadItem(item)}><Download size={18}/></button>
@@ -198,6 +216,17 @@ export default function Vault() {
       <header><strong>{editing.title}</strong><button className="plain-icon" onClick={()=>setEditing(null)}><X/></button></header>
       <textarea className="vault-edit-content" dir={editing.kind==="code"?"ltr":"rtl"} value={editing.content || ""} onChange={e=>setEditing({...editing,content:e.target.value})}/><button className="primary-button" onClick={async()=>{const ok=await saveItem(editing);if(ok)setEditing(null);}}><Save size={17}/> حفظ التعديلات</button>
       <button className="primary-button" onClick={()=>downloadItem(editing)}><Download size={17}/> تنزيل نسخة</button>
+    </section></div>}
+    {preview && <div className="vault-modal-backdrop" onClick={closePreview}><section className="vault-modal vault-preview-modal" onClick={e=>e.stopPropagation()}>
+      <header><strong>{preview.item.title}</strong><button className="plain-icon" onClick={closePreview} aria-label="إغلاق المعاينة"><X/></button></header>
+      <div className="vault-preview-stage">
+        {preview.item.kind === "image" && <img src={preview.url} alt={preview.item.title}/>}
+        {preview.item.kind === "audio" && <audio src={preview.url} controls preload="metadata"/>}
+        {preview.item.kind === "video" && <video src={preview.url} controls playsInline preload="metadata"/>}
+        {preview.item.mime === "application/pdf" && <iframe src={preview.url} title={preview.item.title}/>}
+        {preview.item.kind === "file" && preview.item.mime !== "application/pdf" && <p>لا تتوفر معاينة لهذا النوع من الملفات داخل التطبيق حاليًا. يمكنك تنزيله وفتحه بالتطبيق المناسب.</p>}
+      </div>
+      <button className="primary-button" onClick={()=>downloadItem(preview.item)}><Download size={17}/> تنزيل الملف الأصلي</button>
     </section></div>}
     <p className="privacy-note">الحفظ في هذه المرحلة محلي على الجهاز، وليس مزامنة سحابية أو نسخة احتياطية تلقائية.</p>
   </section>;
