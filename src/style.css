@@ -566,3 +566,104 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .notification-item small,.notification-item time{display:block;color:#91a8c1;font-size:10px;overflow-wrap:anywhere}
 .notification-item strong{display:block;margin:7px 0;color:#f2f5fa}
 .notification-item p{margin:0 0 9px;color:#c5d2e2;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+
+
+/* Crystal + royal gold home refresh: lightweight, touch-first */
+/* Keep the background static: continuous fixed-layer animation was costly on mobile. */
+body:before{animation:none!important;opacity:.12}
+.chat-screen .welcome,
+.chat-screen .home-orbit-wrap{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:0 10px 26px #0005,inset 0 1px #ffffff24;
+  background:
+    radial-gradient(ellipse at 18% 8%,#ffffff26,transparent 34%),
+    linear-gradient(135deg,#ffffff18 0%,#a9dfff18 24%,#174c7c99 58%,#071b38eF 100%);
+  border:1px solid #d9f2ff66;
+}
+.chat-screen .welcome:before{display:none!important;animation:none!important}
+.chat-screen .home-orbit-wrap{
+  position:relative;
+  overflow:hidden;
+  border-color:#d9f2ff77;
+  box-shadow:0 12px 28px #0005,inset 0 1px 0 #ffffff55,inset 0 -1px 0 #7bcfff22;
+}
+.chat-screen .home-orbit-wrap:before{
+  content:"";
+  position:absolute;
+  inset:1px;
+  border-radius:23px;
+  pointer-events:none;
+  background:linear-gradient(118deg,#ffffff18 0%,transparent 34%,#9edcff0b 65%,#ffffff12 100%);
+}
+.chat-screen .home-orbit-title{
+  color:#ffe36a;
+  text-shadow:0 1px 0 #6e4300,0 0 10px #ffcf32aa;
+}
+.chat-screen .orbit-action{
+  min-height:116px;
+  padding:7px 3px 9px;
+  border-radius:19px;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  transition:filter .12s ease;
+}
+.chat-screen .orbit-action:active{transform:none;filter:brightness(1.12)}
+.chat-screen .orbit-icon{
+  width:66px;
+  height:66px;
+  color:#573500;
+  border:1px solid #fff4a8;
+  background:
+    radial-gradient(circle at 27% 18%,#fffde0 0%,#fff18a 13%,transparent 34%),
+    linear-gradient(145deg,#fff4a8 0%,#ffd83d 23%,#f2ad08 52%,#bd7900 78%,#ffe36b 100%);
+  box-shadow:
+    0 0 0 3px #fff0a522,
+    0 5px 13px #0007,
+    0 0 18px #ffd43d88,
+    inset 0 2px 4px #fffbdc,
+    inset 0 -5px 9px #8b5100aa;
+  animation:none!important;
+}
+.chat-screen .orbit-icon:after{
+  content:"";
+  position:absolute;
+  inset:4px;
+  border-radius:50%;
+  border:1px solid #fff8c877;
+  pointer-events:none;
+}
+.chat-screen .orbit-action strong{
+  color:#fff0b0;
+  text-shadow:0 1px 2px #000b,0 0 8px #e5a90066;
+}
+.chat-screen .orbit-action small{color:#d5eaff}
+.chat-screen .composer{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  animation:none!important;
+  box-shadow:0 0 0 2px #54cfff12,0 8px 22px #0008;
+  touch-action:manipulation;
+}
+.chat-screen .send-button{
+  animation:none!important;
+  background:
+    radial-gradient(circle at 28% 18%,#fffde0 0%,#fff18a 14%,transparent 35%),
+    linear-gradient(145deg,#fff4a8 0%,#ffd83d 24%,#f2ad08 56%,#bd7900 82%,#ffe36b 100%);
+  box-shadow:0 0 0 3px #fff0a522,0 4px 13px #0008,0 0 16px #ffd43d88,inset 0 2px 4px #fffbdc,inset 0 -4px 8px #8b5100aa;
+}
+.chat-screen .send-button:before{display:none!important;animation:none!important}
+.chat-screen .welcome-symbol{
+  color:#fff0a8;
+  background:radial-gradient(circle at 28% 18%,#dff8ff,#62b9ef 28%,#174b7c 68%,#071b38);
+  box-shadow:0 0 0 5px #dff5ff12,0 0 18px #8edcff66,inset 0 2px 8px #ffffff66;
+}
+.chat-screen .welcome h1{ text-shadow:0 1px 0 #071b38,0 0 12px #8edcff66 }
+@media(max-width:390px){
+  .chat-screen .home-orbit{gap:3px}
+  .chat-screen .orbit-icon{width:58px;height:58px}
+  .chat-screen .orbit-action{min-height:108px}
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-screen .orbit-icon,.chat-screen .composer,.chat-screen .send-button{animation:none!important}
+}
