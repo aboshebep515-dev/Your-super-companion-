@@ -18,9 +18,9 @@ export function getDocumentType(file) {
 
 function normalizeText(value) {
   return String(value || "")
-    .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, " ")
-    .replace(/[ \\t]+/g, " ")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, MAX_EXTRACTED_CHARS);
 }
@@ -39,21 +39,27 @@ export async function extractDocumentText(file) {
       pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
       const data = new Uint8Array(await file.arrayBuffer());
       const pdf = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
-      const pageLimit = Math.min(pdf.numPages, MAX_PDF_PAGES);
+      const totalPages = pdf.numPages;
+      const pageLimit = Math.min(totalPages, MAX_PDF_PAGES);
       const chunks = [];
+      let charCount = 0;
       for (let pageNumber = 1; pageNumber <= pageLimit; pageNumber += 1) {
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
-        chunks.push(content.items.map(item => item.str || "").join(" "));
-        if (chunks.join(" ").length >= MAX_EXTRACTED_CHARS) break;
+        const pageText = content.items.map(item => item.str || "").join(" ");
+        chunks.push(pageText);
+        charCount += pageText.length;
+        if (charCount >= MAX_EXTRACTED_CHARS) break;
       }
-      const text = normalizeText(chunks.join("\\n"));
+      const text = normalizeText(chunks.join("\n"));
       await pdf.destroy();
       const warning = !text
         ? "لم نعثر على نص قابل للاستخراج؛ قد يكون PDF عبارة عن صور ممسوحة ضوئيًا."
-        : pdf.numPages > MAX_PDF_PAGES
+        : totalPages > MAX_PDF_PAGES
           ? "تمت فهرسة أول 120 صفحة فقط لتقليل استهلاك ذاكرة الهاتف."
-          : "";
+          : charCount > MAX_EXTRACTED_CHARS
+            ? "تم إيقاف الفهرسة عند حد النص المسموح لتقليل استهلاك الذاكرة."
+            : "";
       return { text, warning };
     }
 
