@@ -38,7 +38,7 @@ export default function NotificationCenter() {
     if (nativeAndroid) refresh();
   }, [nativeAndroid, refresh]);
 
-  async function requestAccess() {
+  async function clearRecent() {\n    try {\n      await LocalNotificationBridge.clearRecent();\n      setItems([]);\n      setError("");\n    } catch {\n      setError("تعذر مسح الإشعارات المحفوظة مؤقتًا.");\n    }\n  }\n\n  async function requestAccess() {
     try {
       await LocalNotificationBridge.openSettings();
       setError("فعّل إذن «رفيقك الخارق» من القائمة، ثم ارجع واضغط تحديث الحالة.");
@@ -72,7 +72,7 @@ export default function NotificationCenter() {
           <button className="primary-button" onClick={requestAccess}><Settings size={18}/> فتح إعدادات إذن الإشعارات</button>
           <button className="secondary-button" onClick={refresh} disabled={busy}><RefreshCw size={17}/> {busy ? "جارٍ التحديث..." : "تحديث الحالة والإشعارات"}</button>
           {error && <p className="connection-error" role="alert">{error}</p>}
-          <div className="vault-list-heading"><h3><Bell size={17}/> الإشعارات الحديثة</h3><span>{items.length} محفوظة مؤقتًا</span></div>
+          <div className="vault-list-heading"><h3><Bell size={17}/> الإشعارات الحديثة</h3><span>{items.length} محفوظة مؤقتًا</span></div>\n          {items.length > 0 && <button className="secondary-button" onClick={clearRecent}><Trash2 size={17}/> مسح الإشعارات من الذاكرة المؤقتة</button>}
           {!granted && <div className="empty-state">فعّل الإذن أولًا، ثم ارجع إلى التطبيق.</div>}
           {granted && items.length === 0 && <div className="empty-state">لا توجد إشعارات جديدة ملتقطة منذ تفعيل الخدمة.</div>}
           {items.map((item, index) => (
