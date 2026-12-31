@@ -58,6 +58,18 @@ jobs:
       - name: Sync Android files
         run: npx cap sync android
 
+      - name: Verify local notification plugin registration
+        run: |
+          node --input-type=commonjs -e "
+            const fs = require('fs');
+            const file = 'android/app/src/main/assets/capacitor.plugins.json';
+            if (!fs.existsSync(file)) throw new Error('Capacitor plugin registry was not generated');
+            const plugins = JSON.parse(fs.readFileSync(file, 'utf8'));
+            const found = plugins.some(plugin => String(plugin.classpath || '').includes('LocalNotificationsBridgePlugin'));
+            if (!found) throw new Error('Local notification bridge was not registered by Capacitor');
+            console.log('Local notification bridge registered successfully');
+          "
+
       - name: Build APK
         run: |
           cd android
