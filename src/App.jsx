@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Vault from "./Vault.jsx";
 import {
   Plus, Send, Mic, MoreHorizontal, FolderKanban,
   CalendarDays, Bell, Settings, Shield, Brain,
@@ -257,6 +258,7 @@ export default function App() {
   }
 
   const navItems = [
+    { id: "vault", label: "خزنتي الشخصية", icon: HardDrive },
     { id: "projects", label: "مشروعاتي", icon: FolderKanban },
     { id: "tasks", label: "مهامي ومواعيدي", icon: CalendarDays },
     { id: "alerts", label: "تنبيهاتي", icon: Bell },
@@ -385,6 +387,8 @@ export default function App() {
             </p>
           </div>
         )}
+
+        {section === "vault" && <Vault />}
 
         {section === "projects" && (
           <section className="panel">
