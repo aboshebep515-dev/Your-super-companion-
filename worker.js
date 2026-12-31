@@ -62,7 +62,11 @@ export default {
     if (length > MAX_BODY_BYTES) return json({ error: "حجم الطلب أكبر من المسموح." }, 413);
 
     try {
-      const body = await request.json();
+      const rawBody = await request.text();
+      if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+        return json({ error: "حجم الطلب أكبر من المسموح." }, 413);
+      }
+      const body = JSON.parse(rawBody);
       const provider = body.provider || "auto";
       if (!ALLOWED_PROVIDERS.has(provider)) return json({ error: "مزود غير مدعوم." }, 400);
       if (!Array.isArray(body.messages) || !body.messages.length || body.messages.length > MAX_MESSAGES) {
