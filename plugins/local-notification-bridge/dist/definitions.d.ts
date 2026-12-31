@@ -9,4 +9,5 @@ export interface LocalNotificationBridgePlugin extends Plugin {
   hasAccess(): Promise<{ granted: boolean }>;
   openSettings(): Promise<void>;
   getRecent(): Promise<{ notifications: LocalNotificationItem[] }>;
+  clearRecent(): Promise<void>;
 }
