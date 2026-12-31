@@ -338,6 +338,16 @@ export default function App() {
               <p>اكتب ما تريد إنجازه، وسنرتب العمل خطوة بخطوة.</p>
             </div>
 
+            <div className="home-orbit-wrap" dir="rtl">
+              <div className="home-orbit-title">مساحتك الذكية</div>
+              <div className="home-orbit">
+                <button className="orbit-action orbit-vault" onClick={() => setSection("vault")}><span className="orbit-icon"><HardDrive size={25}/></span><strong>خزنتي</strong><small>ملفاتي وأكوادي</small></button>
+                <button className="orbit-action orbit-projects" onClick={() => setSection("projects")}><span className="orbit-icon"><FolderKanban size={25}/></span><strong>مشروعاتي</strong><small>متابعة العمل</small></button>
+                <button className="orbit-action orbit-tasks" onClick={() => setSection("tasks")}><span className="orbit-icon"><CalendarDays size={25}/></span><strong>مهامي</strong><small>خططي ومواعيدي</small></button>
+                <button className="orbit-action orbit-memory" onClick={() => setSection("memory")}><span className="orbit-icon"><Brain size={25}/></span><strong>ذاكرتي</strong><small>ما أطلب حفظه</small></button>
+              </div>
+            </div>
+
             <div className="message-list">
               {data.messages.map(item => (
                 <div className={item.role === "assistant" ? "assistant-message" : "user-message"} key={item.id}>
