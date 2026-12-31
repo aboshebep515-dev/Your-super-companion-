@@ -517,3 +517,8 @@ button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #e9c879;outline-offset:3px}
 @media(max-width:390px){.content{padding:15px 11px}.home-orbit{gap:2px}.orbit-icon{width:57px;height:57px}.orbit-action strong{font-size:11px}.orbit-action small{font-size:8px}.welcome h1{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+
+.settings-exit-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.settings-exit-row .section-title{margin:0}
+.settings-exit-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border:1px solid #e9c879aa;border-radius:22px;color:#ffe9b4;background:linear-gradient(135deg,#164574,#0b2445);box-shadow:0 0 15px #e9c87930,0 6px 16px #0003;font-size:13px;font-weight:700}
+.settings-exit-button:active{transform:scale(.96)}
