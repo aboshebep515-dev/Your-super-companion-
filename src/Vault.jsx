@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FilePlus2, Code2, NotebookPen, Images, Film, Search, Download, Trash2, X, Save, FolderOpen } from "lucide-react";
+import { FilePlus2, Code2, NotebookPen, Images, Film, Search, Download, Trash2, X, Save, FolderOpen, Mic, MicOff } from "lucide-react";
 
 const DB_NAME = "super-companion-vault";
 const STORE = "items";
@@ -43,6 +43,8 @@ export default function Vault() {
   const [codeText, setCodeText] = useState("");
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
+  const [voiceStatus, setVoiceStatus] = useState("");
+  const recognitionRef = useRef(null);
   const fileRef = useRef(null);
   const imageRef = useRef(null);
   const mediaRef = useRef(null);
@@ -57,7 +59,33 @@ export default function Vault() {
     }
   }
 
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => { refresh(); return () => { try { recognitionRef.current?.stop(); } catch {} }; }, []);
+
+  function startVoiceSearch() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceStatus("البحث الصوتي غير مدعوم في هذا المتصفح أو الجهاز. استخدم البحث النصي أو متصفحًا يدعم التعرف على الكلام.");
+      return;
+    }
+    try {
+      recognitionRef.current?.stop();
+      const recognition = new SpeechRecognition();
+      recognition.lang = "ar-EG";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onstart = () => setVoiceStatus("استمع إليك الآن... تحدث عن الشيء الذي تبحث عنه.");
+      recognition.onresult = event => {
+        const spoken = event.results?.[0]?.[0]?.transcript?.trim();
+        if (spoken) { setQuery(spoken); setVoiceStatus("تم تحويل كلامك إلى نص والبحث به."); }
+      };
+      recognition.onerror = event => setVoiceStatus(event.error === "not-allowed" ? "لم يُسمح باستخدام الميكروفون. راجع إذن الميكروفون." : "تعذر إتمام البحث الصوتي. يمكنك البحث بالكتابة.");
+      recognition.onend = () => { recognitionRef.current = null; };
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setVoiceStatus("تعذر تشغيل الميكروفون. يمكنك استخدام البحث النصي.");
+    }
+  }
 
   async function saveItem(item) {
     try {
@@ -131,7 +159,7 @@ export default function Vault() {
 
   return <section className="panel vault-panel" dir="rtl">
     <div className="vault-heading"><div><h2 className="section-title">خزنتي الشخصية</h2><p className="description">ملفاتك وملاحظاتك وأكوادك في مكان واحد على هذا الجهاز.</p></div><FolderOpen size={26}/></div>
-    <label className="vault-search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن أي شيء في الخزنة..."/></label>
+    <div className="vault-search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن أي شيء في الخزنة..."/><button type="button" className="vault-voice-button" onClick={startVoiceSearch} aria-label="بحث صوتي"><Mic size={20}/></button></div>{voiceStatus && <p className="vault-voice-status" role="status">{voiceStatus}</p>}
     <div className="vault-actions">
       <button onClick={()=>fileRef.current?.click()}><FilePlus2/>إرسال ملف</button>
       <button onClick={()=>imageRef.current?.click()}><Images/>إرسال صور متعددة</button>
@@ -167,7 +195,7 @@ export default function Vault() {
     </div>}
     {editing && <div className="vault-modal-backdrop" onClick={()=>setEditing(null)}><section className="vault-modal" onClick={e=>e.stopPropagation()}>
       <header><strong>{editing.title}</strong><button className="plain-icon" onClick={()=>setEditing(null)}><X/></button></header>
-      <pre dir={editing.kind==="code"?"ltr":"rtl"}>{editing.content}</pre>
+      <textarea className="vault-edit-content" dir={editing.kind==="code"?"ltr":"rtl"} value={editing.content || ""} onChange={e=>setEditing({...editing,content:e.target.value})}/><button className="primary-button" onClick={async()=>{const ok=await saveItem(editing);if(ok)setEditing(null);}}><Save size={17}/> حفظ التعديلات</button>
       <button className="primary-button" onClick={()=>downloadItem(editing)}><Download size={17}/> تنزيل نسخة</button>
     </section></div>}
     <p className="privacy-note">الحفظ في هذه المرحلة محلي على الجهاز، وليس مزامنة سحابية أو نسخة احتياطية تلقائية.</p>
