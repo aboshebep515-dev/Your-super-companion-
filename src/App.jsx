@@ -521,7 +521,20 @@ export default function App() {
 
         {section === "settings" && (
           <section className="panel">
-            <SectionTitle title="الإعدادات" />
+            <div className="settings-exit-row">
+              <SectionTitle title="الإعدادات" />
+              <button
+                type="button"
+                className="settings-exit-button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setSection("chat");
+                }}
+              >
+                <ArrowRight size={18} />
+                <span>خروج من الإعدادات</span>
+              </button>
+            </div>
             <h3 className="subheading">الاتصال بمساعد الذكاء الاصطناعي</h3>
             <p className="description">أدخل عنوان وسيطك ورمز الاتصال. رمز الاتصال يبقى في ذاكرة الجلسة الحالية ولا يُحفظ ضمن النسخة الاحتياطية.</p>
             <label className="field-label">رابط الوسيط (Worker URL)</label>
