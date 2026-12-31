@@ -25,7 +25,38 @@ const initialData = {
 function loadData() {
   try {
     const saved = localStorage.getItem(STORE);
-    return saved ? { ...initialData, ...JSON.parse(saved) } : initialData;
+    if (!saved) return initialData;
+
+    const parsed = JSON.parse(saved);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return initialData;
+    }
+
+    // Migrate conversations created before assistant roles were stored.
+    // Historical messages without a role were user messages in the old UI.
+    const messages = Array.isArray(parsed.messages)
+      ? parsed.messages
+          .filter(item => item && typeof item.text === "string")
+          .map(item => ({
+            ...item,
+            role: item.role === "assistant" ? "assistant" : "user"
+          }))
+      : [];
+
+    return {
+      ...initialData,
+      ...parsed,
+      projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+      memories: Array.isArray(parsed.memories) ? parsed.memories : [],
+      messages,
+      checkpoint: parsed.checkpoint && typeof parsed.checkpoint === "object"
+        ? { ...initialData.checkpoint, ...parsed.checkpoint }
+        : initialData.checkpoint,
+      settings: parsed.settings && typeof parsed.settings === "object"
+        ? { ...initialData.settings, ...parsed.settings }
+        : initialData.settings
+    };
   } catch {
     return initialData;
   }
