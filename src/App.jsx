@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import Vault from "./Vault.jsx";
+import ReportHub from "./ReportHub.jsx";
+import NotificationCenter from "./NotificationCenter.jsx";
 import {
   Plus, Send, Mic, MoreHorizontal, FolderKanban,
   CalendarDays, Bell, Settings, Shield, Brain,
@@ -25,7 +28,38 @@ const initialData = {
 function loadData() {
   try {
     const saved = localStorage.getItem(STORE);
-    return saved ? { ...initialData, ...JSON.parse(saved) } : initialData;
+    if (!saved) return initialData;
+
+    const parsed = JSON.parse(saved);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return initialData;
+    }
+
+    // Migrate conversations created before assistant roles were stored.
+    // Historical messages without a role were user messages in the old UI.
+    const messages = Array.isArray(parsed.messages)
+      ? parsed.messages
+          .filter(item => item && typeof item.text === "string")
+          .map(item => ({
+            ...item,
+            role: item.role === "assistant" ? "assistant" : "user"
+          }))
+      : [];
+
+    return {
+      ...initialData,
+      ...parsed,
+      projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+      memories: Array.isArray(parsed.memories) ? parsed.memories : [],
+      messages,
+      checkpoint: parsed.checkpoint && typeof parsed.checkpoint === "object"
+        ? { ...initialData.checkpoint, ...parsed.checkpoint }
+        : initialData.checkpoint,
+      settings: parsed.settings && typeof parsed.settings === "object"
+        ? { ...initialData.settings, ...parsed.settings }
+        : initialData.settings
+    };
   } catch {
     return initialData;
   }
@@ -39,6 +73,11 @@ export default function App() {
   const [memoryText, setMemoryText] = useState("");
   const [projectText, setProjectText] = useState("");
   const [taskText, setTaskText] = useState("");
+  const [workerUrl, setWorkerUrl] = useState("");
+  const [accessToken, setAccessToken] = useState("");
+  const [provider, setProvider] = useState("auto");
+  const [sending, setSending] = useState(false);
+  const [connectionError, setConnectionError] = useState("");
 
   useEffect(() => {
     localStorage.setItem(STORE, JSON.stringify(data));
@@ -54,23 +93,64 @@ export default function App() {
     }));
   }
 
-  function sendMessage() {
+  async function sendMessage() {
     const value = message.trim();
-    if (!value) return;
+    if (!value || sending) return;
 
     const item = {
       id: crypto.randomUUID(),
+      role: "user",
       text: value,
       createdAt: new Date().toISOString()
     };
 
-    setData(old => ({
-      ...old,
-      messages: [...old.messages, item]
-    }));
-
+    const nextMessages = [...data.messages, item];
+    setData(old => ({ ...old, messages: [...old.messages, item] }));
     updateCheckpoint("آخر رسالة أرسلها المستخدم: " + value);
     setMessage("");
+    setConnectionError("");
+
+    if (!workerUrl.trim() || !accessToken.trim()) {
+      setConnectionError("أدخل رابط الوسيط ورمز الاتصال من الإعدادات أولًا. رسالتك محفوظة ولم تُرسل.");
+      return;
+    }
+
+    setSending(true);
+    try {
+      const response = await fetch(workerUrl.trim().replace(/\/+$/, "") + "/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + accessToken.trim()
+        },
+        body: JSON.stringify({
+          provider,
+          messages: nextMessages.slice(-20).map(entry => ({
+            role: entry.role === "assistant" ? "assistant" : "user",
+            content: entry.text
+          }))
+        })
+      });
+
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success || !result.reply) {
+        throw new Error(result.error || "تعذر الحصول على رد من الوسيط.");
+      }
+
+      const reply = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        text: result.reply,
+        provider: result.provider,
+        createdAt: new Date().toISOString()
+      };
+      setData(old => ({ ...old, messages: [...old.messages, reply] }));
+      updateCheckpoint("آخر رد وصل من " + result.provider);
+    } catch (error) {
+      setConnectionError(error.message || "فشل الاتصال. تحقق من الشبكة وإعدادات الوسيط.");
+    } finally {
+      setSending(false);
+    }
   }
 
   function addProject() {
@@ -180,6 +260,7 @@ export default function App() {
   }
 
   const navItems = [
+    { id: "vault", label: "خزنتي الشخصية", icon: HardDrive },
     { id: "projects", label: "مشروعاتي", icon: FolderKanban },
     { id: "tasks", label: "مهامي ومواعيدي", icon: CalendarDays },
     { id: "alerts", label: "تنبيهاتي", icon: Bell },
@@ -259,12 +340,24 @@ export default function App() {
               <p>اكتب ما تريد إنجازه، وسنرتب العمل خطوة بخطوة.</p>
             </div>
 
+            <div className="home-orbit-wrap" dir="rtl">
+              <div className="home-orbit-title">مساحتك الذكية</div>
+              <div className="home-orbit">
+                <button className="orbit-action orbit-vault" onClick={() => setSection("vault")}><span className="orbit-icon"><HardDrive size={25}/></span><strong>خزنتي</strong><small>ملفاتي وأكوادي</small></button>
+                <button className="orbit-action orbit-projects" onClick={() => setSection("projects")}><span className="orbit-icon"><FolderKanban size={25}/></span><strong>مشروعاتي</strong><small>متابعة العمل</small></button>
+                <button className="orbit-action orbit-tasks" onClick={() => setSection("tasks")}><span className="orbit-icon"><CalendarDays size={25}/></span><strong>مهامي</strong><small>خططي ومواعيدي</small></button>
+                <button className="orbit-action orbit-memory" onClick={() => setSection("memory")}><span className="orbit-icon"><Brain size={25}/></span><strong>ذاكرتي</strong><small>ما أطلب حفظه</small></button>
+              </div>
+            </div>
+
             <div className="message-list">
               {data.messages.map(item => (
-                <div className="user-message" key={item.id}>
+                <div className={item.role === "assistant" ? "assistant-message" : "user-message"} key={item.id}>
                   {item.text}
+                  {item.provider && <small className="provider-label">الرد عبر {item.provider}</small>}
                 </div>
               ))}
+              {sending && <div className="assistant-message">رفيقك الخارق يفكر الآن...</div>}
             </div>
 
             <div className="composer">
@@ -294,16 +387,20 @@ export default function App() {
               <button
                 className="send-button"
                 aria-label="إرسال"
+                disabled={sending}
                 onClick={sendMessage}
               >
                 <Send size={19} />
               </button>
             </div>
+            {connectionError && <p className="connection-error" role="alert">{connectionError}</p>}
             <p className="privacy-note">
               لا تُحفظ المعلومات في الذاكرة إلا عندما تطلب ذلك.
             </p>
           </div>
         )}
+
+        {section === "vault" && <Vault />}
 
         {section === "projects" && (
           <section className="panel">
@@ -396,12 +493,7 @@ export default function App() {
           </section>
         )}
 
-        {section === "alerts" && (
-          <section className="panel">
-            <SectionTitle title="تنبيهاتي" />
-            <Empty text="سيتم بناء نظام المواعيد والإشعارات في المرحلة التالية." />
-          </section>
-        )}
+        {section === "alerts" && <><NotificationCenter /><ReportHub /></>}
 
         {section === "github" && (
           <section className="panel">
@@ -426,7 +518,34 @@ export default function App() {
 
         {section === "settings" && (
           <section className="panel">
-            <SectionTitle title="الإعدادات" />
+            <div className="settings-exit-row">
+              <SectionTitle title="الإعدادات" />
+              <button
+                type="button"
+                className="settings-exit-button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setSection("chat");
+                }}
+              >
+                <ArrowRight size={18} />
+                <span>خروج من الإعدادات</span>
+              </button>
+            </div>
+            <h3 className="subheading">الاتصال بمساعد الذكاء الاصطناعي</h3>
+            <p className="description">أدخل عنوان وسيطك ورمز الاتصال. رمز الاتصال يبقى في ذاكرة الجلسة الحالية ولا يُحفظ ضمن النسخة الاحتياطية.</p>
+            <label className="field-label">رابط الوسيط (Worker URL)</label>
+            <input className="connection-input" type="url" value={workerUrl} onChange={e => setWorkerUrl(e.target.value)} placeholder="https://your-worker.example.workers.dev" />
+            <label className="field-label">رمز الاتصال</label>
+            <input className="connection-input" type="password" autoComplete="off" value={accessToken} onChange={e => setAccessToken(e.target.value)} placeholder="أدخل الرمز يدويًا" />
+            <label className="field-label">محرك الذكاء الاصطناعي</label>
+            <select className="connection-input" value={provider} onChange={e => setProvider(e.target.value)}>
+              <option value="auto">تلقائي – التبديل بين المتاح</option>
+              <option value="groq">Groq</option>
+              <option value="gemini">Gemini</option>
+              <option value="openrouter">OpenRouter</option>
+            </select>
+            <p className="privacy-note">تنبيه أمني: لا تضع مفتاح مزود الذكاء الاصطناعي هنا. هذا الحقل مخصص لرمز الوسيط فقط.</p>
             <article className="setting-card">
               <Shield size={20} />
               <div>

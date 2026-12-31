@@ -6,6 +6,16 @@ on:
   push:
     branches:
       - main
+      - "phase1/**"
+  pull_request:
+    branches:
+      - main
+
+# Avoid several Android Gradle builds competing for the same hosted runners.
+# Only the newest build for this branch needs to finish.
+concurrency:
+  group: super-companion-build-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -33,6 +43,12 @@ jobs:
       - name: Install project packages
         run: npm install --no-audit --no-fund
 
+      - name: Verify worker JavaScript syntax
+        run: node --check worker.js
+
+      - name: Run worker security regression tests
+        run: npm test
+
       - name: Verify project build
         run: npm run build
 
@@ -42,11 +58,23 @@ jobs:
       - name: Sync Android files
         run: npx cap sync android
 
+      - name: Verify local notification plugin registration
+        run: |
+          node --input-type=commonjs -e "
+            const fs = require('fs');
+            const file = 'android/app/src/main/assets/capacitor.plugins.json';
+            if (!fs.existsSync(file)) throw new Error('Capacitor plugin registry was not generated');
+            const plugins = JSON.parse(fs.readFileSync(file, 'utf8'));
+            const found = plugins.some(plugin => String(plugin.classpath || '').includes('LocalNotificationsBridgePlugin'));
+            if (!found) throw new Error('Local notification bridge was not registered by Capacitor');
+            console.log('Local notification bridge registered successfully');
+          "
+
       - name: Build APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --max-workers=2
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

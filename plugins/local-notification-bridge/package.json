@@ -1,0 +1,13 @@
+{
+  "name": "@super-companion/local-notification-bridge",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "dist/plugin.js",
+  "module": "dist/plugin.js",
+  "types": "dist/definitions.d.ts",
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  }
+}
