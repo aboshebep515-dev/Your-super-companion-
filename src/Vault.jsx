@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { extractDocumentText, getDocumentType } from "./vault-indexer.js";
 import { FilePlus2, Code2, NotebookPen, Images, Film, Search, Download, Trash2, X, Save, FolderOpen, Mic, MicOff } from "lucide-react";
 
 const DB_NAME = "super-companion-vault";
@@ -46,6 +47,7 @@ export default function Vault() {
   const [error, setError] = useState("");
   const [voiceStatus, setVoiceStatus] = useState("");
   const [voiceListening, setVoiceListening] = useState(false);
+  const [indexingStatus, setIndexingStatus] = useState("");
   const recognitionRef = useRef(null);
   const previewUrlRef = useRef(null);
   const fileRef = useRef(null);
@@ -103,18 +105,31 @@ export default function Vault() {
   }
 
   async function addFiles(files, forcedKind) {
-    for (const file of Array.from(files || [])) {
+    const selected = Array.from(files || []);
+    for (let index = 0; index < selected.length; index += 1) {
+      const file = selected[index];
+      setIndexingStatus(\`جارٍ حفظ وفهرسة الملف \${index + 1} من \${selected.length}: \${file.name}\`);
       let textContent = "";
-      const isText = file.type.startsWith("text/") || /\.(txt|md|json|js|jsx|ts|tsx|css|html|xml|yaml|yml|csv|log|py|java|kt|sql)$/i.test(file.name);
-      if (isText && file.size <= 2 * 1024 * 1024) {
-        try { textContent = await file.text(); } catch {}
+      let warning = "";
+      const documentType = getDocumentType(file);
+      if (documentType) {
+        const result = await extractDocumentText(file);
+        textContent = result.text;
+        warning = result.warning;
+      } else {
+        const isText = file.type.startsWith("text/") || /\.(txt|md|json|js|jsx|ts|tsx|css|html|xml|yaml|yml|csv|log|py|java|kt|sql)$/i.test(file.name);
+        if (isText && file.size <= 2 * 1024 * 1024) {
+          try { textContent = await file.text(); } catch {}
+        }
       }
       const kind = forcedKind || (file.type.startsWith("image/") ? "image" : file.type.startsWith("audio/") ? "audio" : file.type.startsWith("video/") ? "video" : "file");
-      await saveItem({
+      const saved = await saveItem({
         id: makeId(), kind, title: file.name, mime: file.type || "application/octet-stream",
         size: file.size, createdAt: new Date().toISOString(), blob: file, textContent
       });
+      if (saved && warning) setError(warning);
     }
+    setIndexingStatus("");
   }
 
   async function addNote() {
@@ -201,6 +216,7 @@ export default function Vault() {
         <button className="primary-button" onClick={addCode}><Save size={17}/> حفظ الكود</button>
       </div>
     </div>
+    {indexingStatus && <p className="vault-voice-status" role="status">{indexingStatus}</p>}
     {error && <p className="connection-error" role="alert">{error}</p>}
     <div className="vault-list-heading"><h3>محتويات الخزنة</h3><span>{filtered.length} عنصر</span></div>
     {filtered.length === 0 ? <EmptyVault query={query}/> : <div className="vault-items">
