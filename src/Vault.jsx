@@ -108,7 +108,7 @@ export default function Vault() {
     const selected = Array.from(files || []);
     for (let index = 0; index < selected.length; index += 1) {
       const file = selected[index];
-      setIndexingStatus(\`جارٍ حفظ وفهرسة الملف \${index + 1} من \${selected.length}: \${file.name}\`);
+      setIndexingStatus("جارٍ حفظ وفهرسة الملف " + (index + 1) + " من " + selected.length + ": " + file.name);
       let textContent = "";
       let warning = "";
       const documentType = getDocumentType(file);
