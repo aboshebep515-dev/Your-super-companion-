@@ -83,7 +83,7 @@ export default function App() {
 
     setSending(true);
     try {
-      const response = await fetch(workerUrl.trim().replace(/\\/$/, "") + "/chat", {
+      const response = await fetch(workerUrl.trim().replace(/\/$/, "") + "/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
