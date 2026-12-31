@@ -524,3 +524,29 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .settings-exit-button:active{transform:scale(.96)}
 
 .vault-pin-active{color:#f4d58a;filter:drop-shadow(0 0 7px #e9c87999)}
+
+/* Local report inbox: manually forwarded reports only */
+.report-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.report-heading .section-title{margin:7px 0 8px}
+.report-count{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:9px 11px;border:1px solid #e9c87966;border-radius:14px;color:#f3d99c;background:#102b4d}
+.report-count small{font-size:10px;color:#b9cce0}
+.report-security-note{display:flex;align-items:flex-start;gap:9px;margin:14px 0;padding:12px;border:1px solid #5c9bba66;border-radius:13px;color:#c7def1;background:#0c2947;line-height:1.7;font-size:12px}
+.report-security-note svg{flex:0 0 auto;margin-top:2px;color:#9de0bd}
+.report-compose{margin:16px 0;padding:14px;border:1px solid #568ab366;border-radius:17px;background:linear-gradient(145deg,#102d50,#0b1e3a)}
+.report-compose h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:#f1d99f;font-size:15px}
+.report-body-input{display:block;width:100%;min-height:145px;margin:5px 0;padding:12px;border:1px solid #477ba4;border-radius:12px;outline:0;color:#f2f8ff;background:#081b35;line-height:1.7;resize:vertical}
+.report-tools{margin:18px 0 12px}
+.report-search{display:flex;align-items:center;gap:8px;padding:11px;border:1px solid #477ba4;border-radius:13px;background:#0b2445;color:#b9d7ee}
+.report-search input{flex:1;min-width:0;border:0;outline:0;color:#f2f8ff;background:transparent}
+.report-filters{display:flex;gap:7px;overflow-x:auto;padding:10px 0 3px}
+.report-filters button{flex:0 0 auto;padding:8px 11px;border:1px solid #527b9c;border-radius:20px;color:#c7dced;background:#102b4d;font-size:11px}
+.report-filters button.active{border-color:#e9c879;color:#10203a;background:#e9c879;font-weight:700}
+.report-card{margin:11px 0;padding:13px;border:1px solid #568ab366;border-radius:16px;background:linear-gradient(145deg,#102b4d,#0a1c36)}
+.report-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.report-source,.report-card-actions{display:flex;align-items:center;gap:8px}
+.report-source{color:#f0d99e;font-size:12px}
+.report-source span{padding:4px 7px;border-radius:9px;color:#c7def1;background:#ffffff12;font-size:10px}
+.report-card-actions button{width:32px;height:32px}
+.report-card h3{margin:12px 0 7px;font-size:15px;color:#f2f7ff}
+.report-content{margin:0;color:#c7d8e9;line-height:1.75;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.report-date{display:block;margin-top:12px;color:#8eaac4;font-size:10px}
