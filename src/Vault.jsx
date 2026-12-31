@@ -44,6 +44,7 @@ export default function Vault() {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const [voiceStatus, setVoiceStatus] = useState("");
+  const [voiceListening, setVoiceListening] = useState(false);
   const recognitionRef = useRef(null);
   const fileRef = useRef(null);
   const imageRef = useRef(null);
@@ -73,13 +74,13 @@ export default function Vault() {
       recognition.lang = "ar-EG";
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
-      recognition.onstart = () => setVoiceStatus("استمع إليك الآن... تحدث عن الشيء الذي تبحث عنه.");
+      recognition.onstart = () => { setVoiceListening(true); setVoiceStatus("استمع إليك الآن... تحدث عن الشيء الذي تبحث عنه."); };
       recognition.onresult = event => {
         const spoken = event.results?.[0]?.[0]?.transcript?.trim();
         if (spoken) { setQuery(spoken); setVoiceStatus("تم تحويل كلامك إلى نص والبحث به."); }
       };
       recognition.onerror = event => setVoiceStatus(event.error === "not-allowed" ? "لم يُسمح باستخدام الميكروفون. راجع إذن الميكروفون." : "تعذر إتمام البحث الصوتي. يمكنك البحث بالكتابة.");
-      recognition.onend = () => { recognitionRef.current = null; };
+      recognition.onend = () => { recognitionRef.current = null; setVoiceListening(false); };
       recognitionRef.current = recognition;
       recognition.start();
     } catch {
@@ -159,7 +160,7 @@ export default function Vault() {
 
   return <section className="panel vault-panel" dir="rtl">
     <div className="vault-heading"><div><h2 className="section-title">خزنتي الشخصية</h2><p className="description">ملفاتك وملاحظاتك وأكوادك في مكان واحد على هذا الجهاز.</p></div><FolderOpen size={26}/></div>
-    <div className="vault-search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن أي شيء في الخزنة..."/><button type="button" className="vault-voice-button" onClick={startVoiceSearch} aria-label="بحث صوتي"><Mic size={20}/></button></div>{voiceStatus && <p className="vault-voice-status" role="status">{voiceStatus}</p>}
+    <div className="vault-search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن أي شيء في الخزنة..."/><button type="button" className="vault-voice-button" onClick={()=>{if(voiceListening){recognitionRef.current?.stop();setVoiceStatus("تم إيقاف الاستماع.");}else startVoiceSearch();}} aria-label={voiceListening?"إيقاف البحث الصوتي":"بحث صوتي"} title={voiceListening?"إيقاف الاستماع":"بحث صوتي"}>{voiceListening?<MicOff size={20}/>:<Mic size={20}/>}</button></div>{voiceStatus && <p className="vault-voice-status" role="status">{voiceStatus}</p>}
     <div className="vault-actions">
       <button onClick={()=>fileRef.current?.click()}><FilePlus2/>إرسال ملف</button>
       <button onClick={()=>imageRef.current?.click()}><Images/>إرسال صور متعددة</button>
