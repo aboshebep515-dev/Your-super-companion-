@@ -62,10 +62,33 @@ export default {
     if (length > MAX_BODY_BYTES) return json({ error: "حجم الطلب أكبر من المسموح." }, 413);
 
     try {
-      const rawBody = await request.text();
-      if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-        return json({ error: "حجم الطلب أكبر من المسموح." }, 413);
+      // Read the request incrementally so oversized bodies are rejected before
+      // buffering the entire payload in memory.
+      if (!request.body) return json({ error: "جسم الطلب فارغ." }, 400);
+      const reader = request.body.getReader();
+      const chunks = [];
+      let totalBytes = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_BODY_BYTES) {
+            await reader.cancel("Request body too large");
+            return json({ error: "حجم الطلب أكبر من المسموح." }, 413);
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
       }
+      const bytes = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      const rawBody = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       const body = JSON.parse(rawBody);
       const provider = body.provider || "auto";
       if (!ALLOWED_PROVIDERS.has(provider)) return json({ error: "مزود غير مدعوم." }, 400);
@@ -136,11 +159,14 @@ export default {
                 parts: [{ text: m.content }]
               }));
               response = await fetch(
-                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
+                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
                 {
                   method: "POST",
                   signal: controller.signal,
-                  headers: { "Content-Type": "application/json" },
+                  headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": env.GEMINI_API_KEY
+                  },
                   body: JSON.stringify({
                     systemInstruction: { parts: [{ text: systemPrompt }] },
                     contents,
