@@ -48,15 +48,15 @@ export default {
     }
     const auth = request.headers.get("Authorization") || "";
     const supplied = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-    if (!supplied || supplied.length !== env.APP_ACCESS_TOKEN.length ||
-        !crypto.subtle.timingSafeEqual) {
+    if (!supplied || supplied.length !== env.APP_ACCESS_TOKEN.length) {
       return json({ error: "بيانات الاتصال غير صحيحة." }, 401);
     }
-    const a = new TextEncoder().encode(supplied);
-    const b = new TextEncoder().encode(env.APP_ACCESS_TOKEN);
-    if (a.length !== b.length || !(await crypto.subtle.digest("SHA-256", a)).every((v, i) => v === (await crypto.subtle.digest("SHA-256", b))[i])) {
-      return json({ error: "بيانات الاتصال غير صحيحة." }, 401);
-    }
+    const encoder = new TextEncoder();
+    const digestA = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(supplied)));
+    const digestB = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(env.APP_ACCESS_TOKEN)));
+    let mismatch = 0;
+    for (let i = 0; i < digestA.length; i++) mismatch |= digestA[i] ^ digestB[i];
+    if (mismatch !== 0) return json({ error: "بيانات الاتصال غير صحيحة." }, 401);
 
     const length = Number(request.headers.get("Content-Length") || 0);
     if (length > MAX_BODY_BYTES) return json({ error: "حجم الطلب أكبر من المسموح." }, 413);
