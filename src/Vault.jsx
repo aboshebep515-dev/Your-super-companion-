@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { extractDocumentText, getDocumentType } from "./vault-indexer.js";
-import { FilePlus2, Code2, NotebookPen, Images, Film, Search, Download, Trash2, X, Save, FolderOpen, Mic, MicOff } from "lucide-react";
+import { FilePlus2, Code2, NotebookPen, Images, Film, Search, Download, Trash2, X, Save, FolderOpen, Mic, MicOff, Pin } from "lucide-react";
 
 const DB_NAME = "super-companion-vault";
 const STORE = "items";
@@ -182,10 +182,15 @@ export default function Vault() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function togglePinned(item) {
+    if (item.kind !== "note") return;
+    await saveItem({ ...item, pinned: !item.pinned });
+  }
+
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
-    if (!q) return items;
-    return items.filter(item => [item.title, item.kind, item.content, item.textContent, item.mime].some(value => String(value || "").toLocaleLowerCase().includes(q)));
+    const matches = !q ? items : items.filter(item => [item.title, item.kind, item.content, item.textContent, item.mime].some(value => String(value || "").toLocaleLowerCase().includes(q)));
+    return [...matches].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.createdAt.localeCompare(a.createdAt));
   }, [items, query]);
 
   const iconFor = kind => kind === "note" ? NotebookPen : kind === "code" ? Code2 : kind === "image" ? Images : kind === "audio" || kind === "video" ? Film : FilePlus2;
@@ -222,8 +227,9 @@ export default function Vault() {
     {filtered.length === 0 ? <EmptyVault query={query}/> : <div className="vault-items">
       {filtered.map(item=>{const Icon=iconFor(item.kind);return <article className="vault-item" key={item.id}>
         <button className="vault-item-main" onClick={()=>item.kind==="note"||item.kind==="code"?setEditing(item):openPreview(item)}>
-          <Icon size={22}/><span><strong>{item.title}</strong><small>{labelFor(item.kind)} · {new Date(item.createdAt).toLocaleDateString("ar")}{item.size ? ` · ${(item.size/1024/1024).toFixed(2)} MB` : ""}</small></span>
+          <Icon size={22}/><span><strong>{item.title}</strong><small>{item.pinned ? "مثبتة · " : ""}{labelFor(item.kind)} · {new Date(item.createdAt).toLocaleDateString("ar")}{item.size ? ` · ${(item.size/1024/1024).toFixed(2)} MB` : ""}</small></span>
         </button>
+        {item.kind === "note" && <button className={"plain-icon" + (item.pinned ? " vault-pin-active" : "")} aria-label={item.pinned ? "إلغاء تثبيت الملاحظة" : "تثبيت الملاحظة"} title={item.pinned ? "إلغاء التثبيت" : "تثبيت الملاحظة"} onClick={()=>togglePinned(item)}><Pin size={18}/></button>}
         <button className="plain-icon" aria-label="تنزيل" onClick={()=>downloadItem(item)}><Download size={18}/></button>
         <button className="plain-icon delete" aria-label="حذف" onClick={()=>removeItem(item)}><Trash2 size={18}/></button>
       </article>;})}
