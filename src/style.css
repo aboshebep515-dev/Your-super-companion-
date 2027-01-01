@@ -730,3 +730,6 @@ body:before{animation:none!important;opacity:.12}
 .vault-ai-answer{margin:12px 0;padding:14px;border:1px solid #d8b96866;border-radius:14px;background:#132640;color:#f4e5bb;white-space:pre-wrap;line-height:1.7}
 .vault-ai-answer p{margin:8px 0 0;white-space:pre-wrap}
 .vault-modal header input{min-width:0;flex:1;background:#0d1b2d;color:#fff;border:1px solid #60738c;border-radius:8px;padding:8px}
+
+.project-status-select,.task-date-inline{max-width:132px;min-width:0;padding:7px;border:1px solid #52647d;border-radius:9px;background:#13243a;color:#f3dfaa;font-size:12px}
+.task-card{flex-wrap:wrap}
