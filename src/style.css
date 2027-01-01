@@ -721,3 +721,5 @@ body:before{animation:none!important;opacity:.12}
   .chat-screen .orbit-core{width:84px;height:84px}
   .chat-screen .orbit-action{min-height:80px}
 }
+
+.hero-logo{display:block;width:76px;height:76px;object-fit:cover;border-radius:18px;margin:0 auto 8px;border:1px solid #f4d98d;box-shadow:0 0 0 3px #e9c87922,0 0 18px #e9c87955}
