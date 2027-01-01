@@ -23,6 +23,15 @@ test("health endpoint is public and reports healthy", async () => {
   assert.equal((await response.json()).ok, true);
 });
 
+test("health endpoint allows cross-origin GET checks", async () => {
+  const response = await worker.fetch(request("/health", {
+    headers: { Origin: "https://app.example" }
+  }), { ...env, ALLOWED_ORIGINS: "https://app.example" });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://app.example");
+  assert.match(response.headers.get("Access-Control-Allow-Methods"), /GET/);
+});
+
 test("chat rejects missing bearer token", async () => {
   const response = await worker.fetch(request("/chat", {
     method: "POST",
