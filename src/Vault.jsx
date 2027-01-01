@@ -35,7 +35,7 @@ async function vaultRequest(mode, operation) {
 
 const makeId = () => globalThis.crypto?.randomUUID?.() || `vault-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-export default function Vault() {
+export default function Vault({ workerUrl, accessToken, provider }) {
   const [items, setItems] = useState([]);
   const [query, setQuery] = useState("");
   const [noteTitle, setNoteTitle] = useState("");
@@ -48,6 +48,8 @@ export default function Vault() {
   const [voiceStatus, setVoiceStatus] = useState("");
   const [voiceListening, setVoiceListening] = useState(false);
   const [indexingStatus, setIndexingStatus] = useState("");
+  const [aiAnswer, setAiAnswer] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
   const recognitionRef = useRef(null);
   const previewUrlRef = useRef(null);
   const fileRef = useRef(null);
@@ -187,6 +189,33 @@ export default function Vault() {
     await saveItem({ ...item, pinned: !item.pinned });
   }
 
+  async function askAiAboutVault() {
+    const question = query.trim();
+    if (!question) { setAiAnswer("اكتب عبارة البحث أولًا."); return; }
+    if (!workerUrl?.trim() || !accessToken?.trim()) { setAiAnswer("أدخل رابط الوسيط ورمز الاتصال من الإعدادات أولًا."); return; }
+    const matches = filtered.slice(0, 25);
+    const context = matches.map(item => {
+      const body = String(item.content || item.textContent || "").trim();
+      return "العنصر: " + item.title + " (" + item.kind + ")\n" + body.slice(0, 900);
+    }).filter(Boolean).join("\n\n---\n\n").slice(0, 2600);
+    if (!context) { setAiAnswer("لم أجد نصوصًا مفهرسة مطابقة أرسلها للتحليل. الملفات المصورة أو الصوتية أو غير المفهرسة لا يمكن تحليل محتواها بهذه الطريقة."); return; }
+    const prompt = "أجب عن سؤال المستخدم اعتمادًا على محتويات الخزنة التالية فقط. إذا لم تجد الإجابة فقل ذلك بوضوح. لا تفترض محتوى غير موجود.\nسؤال المستخدم: " + question + "\n\nمحتويات الخزنة المطابقة:\n" + context;
+    if (prompt.length > 3900) { setAiAnswer("نتائج البحث أطول من الحد المسموح. ضيّق عبارة البحث."); return; }
+    setAiBusy(true); setAiAnswer("");
+    try {
+      const response = await fetch(workerUrl.trim().replace(/\/+$/, "") + "/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + accessToken.trim() },
+        body: JSON.stringify({ provider, messages: [{ role: "user", content: prompt }] })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success || !result.reply) throw new Error(result.error || "تعذر تحليل نتائج الخزنة.");
+      setAiAnswer(result.reply + "\n\nالمحرك: " + result.provider);
+    } catch (error) {
+      setAiAnswer(error.message || "تعذر الاتصال بمحرك الذكاء الاصطناعي.");
+    } finally { setAiBusy(false); }
+  }
+
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
     const matches = !q ? items : items.filter(item => [item.title, item.kind, item.content, item.textContent, item.mime].some(value => String(value || "").toLocaleLowerCase().includes(q)));
@@ -198,7 +227,10 @@ export default function Vault() {
 
   return <section className="panel vault-panel" dir="rtl">
     <div className="vault-heading"><div><h2 className="section-title">خزنتي الشخصية</h2><p className="description">ملفاتك وملاحظاتك وأكوادك في مكان واحد على هذا الجهاز.</p></div><FolderOpen size={26}/></div>
-    <div className="vault-search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن أي شيء في الخزنة..."/><button type="button" className="vault-voice-button" onClick={()=>{if(voiceListening){recognitionRef.current?.stop();setVoiceStatus("تم إيقاف الاستماع.");}else startVoiceSearch();}} aria-label={voiceListening?"إيقاف البحث الصوتي":"بحث صوتي"} title={voiceListening?"إيقاف الاستماع":"بحث صوتي"}>{voiceListening?<MicOff size={20}/>:<Mic size={20}/>}</button></div>{voiceStatus && <p className="vault-voice-status" role="status">{voiceStatus}</p>}
+    <div className="vault-search"><Search size={19}/><input value={query} onChange={e=>{setQuery(e.target.value);setAiAnswer("");}} placeholder="ابحث عن أي شيء في الخزنة..."/><button type="button" className="vault-voice-button" onClick={()=>{if(voiceListening){recognitionRef.current?.stop();setVoiceStatus("تم إيقاف الاستماع.");}else startVoiceSearch();}} aria-label={voiceListening?"إيقاف البحث الصوتي":"بحث صوتي"} title={voiceListening?"إيقاف الاستماع":"بحث صوتي"}>{voiceListening?<MicOff size={20}/>:<Mic size={20}/>}</button></div>{voiceStatus && <p className="vault-voice-status" role="status">{voiceStatus}</p>}
+    <button type="button" className="primary-button vault-ai-search-button" onClick={askAiAboutVault} disabled={aiBusy || !query.trim()}>{aiBusy ? "جارٍ سؤال الذكاء الاصطناعي..." : "اسأل الذكاء الاصطناعي عن نتائج الخزنة"}</button>
+    {aiAnswer && <div className="vault-ai-answer" role="status"><strong>إجابة المساعد</strong><p>{aiAnswer}</p></div>}
+    <p className="privacy-note">عند الضغط على زر التحليل، تُرسل عبارة البحث ومقتطفات نصية من النتائج المطابقة إلى محرك الذكاء الاصطناعي عبر وسيطك. لا تُرسل الملفات الأصلية.</p>
     <div className="vault-actions">
       <button onClick={()=>fileRef.current?.click()}><FilePlus2/>إرسال ملف</button>
       <button onClick={()=>imageRef.current?.click()}><Images/>إرسال صور متعددة</button>
