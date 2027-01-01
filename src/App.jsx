@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 const STORE = "super_companion_data_v1";
+const makeId = () => globalThis.crypto?.randomUUID?.() || `companion-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
 const initialData = {
   projects: [],
@@ -86,7 +87,8 @@ export default function App() {
   const recognitionRef = useRef(null);
 
   useEffect(() => {
-    localStorage.setItem(STORE, JSON.stringify(data));
+    try { localStorage.setItem(STORE, JSON.stringify(data)); }
+    catch { setConnectionError("تعذر حفظ التغييرات محليًا. قد تكون مساحة التخزين ممتلئة."); }
   }, [data]);
 
   function updateCheckpoint(text) {
@@ -152,7 +154,7 @@ export default function App() {
     if (!value || sending) return;
 
     const item = {
-      id: crypto.randomUUID(),
+      id: makeId(),
       role: "user",
       text: value,
       createdAt: new Date().toISOString()
@@ -192,7 +194,7 @@ export default function App() {
       }
 
       const reply = {
-        id: crypto.randomUUID(),
+        id: makeId(),
         role: "assistant",
         text: result.reply,
         provider: result.provider,
@@ -216,7 +218,7 @@ export default function App() {
       projects: [
         ...old.projects,
         {
-          id: crypto.randomUUID(),
+          id: makeId(),
           name,
           createdAt: new Date().toISOString(),
           status: "قيد العمل"
@@ -237,7 +239,7 @@ export default function App() {
       tasks: [
         ...old.tasks,
         {
-          id: crypto.randomUUID(),
+          id: makeId(),
           title,
           dueDate: taskDueDate || null,
           done: false,
@@ -284,7 +286,7 @@ export default function App() {
       memories: [
         ...old.memories,
         {
-          id: crypto.randomUUID(),
+          id: makeId(),
           text: value,
           createdAt: new Date().toISOString()
         }
@@ -354,11 +356,13 @@ export default function App() {
   }
 
   function clearAllData() {
-    if (!window.confirm("هل أنت متأكد من حذف جميع بيانات التطبيق من هذا الجهاز؟")) {
+    if (!window.confirm("هل أنت متأكد من حذف بيانات التطبيق المحلية (بما فيها الخزنة والتقارير) من هذا الجهاز؟")) {
       return;
     }
     setData(initialData);
     localStorage.removeItem(STORE);
+    localStorage.removeItem("super_companion_report_inbox_v1");
+    window.dispatchEvent(new Event("super-companion-clear-local-data"));
     setSection("chat");
   }
 
