@@ -135,7 +135,7 @@ export default function App() {
     try {
       const recognition = new SpeechRecognition();
       recognition.lang = "ar-EG";
-      recognition.interimResults = true;
+      recognition.interimResults = false;
       recognition.continuous = false;
       recognition.onstart = () => { setVoiceListening(true); setConnectionError("استمع إليك الآن..."); };
       recognition.onresult = event => {
@@ -152,6 +152,7 @@ export default function App() {
   async function sendMessage() {
     const value = message.trim();
     if (!value || sending) return;
+    if (value.length > 3900) { setConnectionError("الرسالة أطول من الحد المسموح. اختصر النص أو قسّمه إلى رسالتين."); return; }
 
     const item = {
       id: makeId(),
@@ -586,7 +587,7 @@ export default function App() {
                     : <Circle />}
                 </button>
                 <span className={task.done ? "completed" : ""}>
-                  {task.title}
+                  {task.title}{task.dueDate ? <small className="task-due-date">الموعد: {task.dueDate}</small> : null}
                 </span>
                 <input aria-label="موعد المهمة" className="task-date-inline" type="date" value={task.dueDate || ""} onChange={e => setData(old => ({ ...old, tasks: old.tasks.map(t => t.id === task.id ? { ...t, dueDate: e.target.value || null } : t) }))} />
                 <button className="plain-icon" onClick={() => editTask(task)} aria-label="تعديل المهمة">تعديل</button>
