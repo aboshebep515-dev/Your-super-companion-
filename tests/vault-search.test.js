@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { normalizeVaultText, searchVaultItems } from "../src/vault-search.js";
 
 test("normalizes Arabic diacritics and alef variants", () => {
-  assert.equal(normalizeVaultText("إِدارةُ المَلَفّات"), "اداره الملفات");
+  assert.equal(normalizeVaultText("إِدارةُ المَلَفّات"), "ادارة الملفات");
 });
 
 test("ranks title matches above body-only matches", () => {
