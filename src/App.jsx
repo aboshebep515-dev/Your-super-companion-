@@ -491,8 +491,9 @@ export default function App() {
                 <Plus size={22} />
               </button>
 
+              <input ref={attachmentInputRef} type="file" hidden accept=".txt,.md,.json,.js,.jsx,.ts,.tsx,.css,.html,.xml,.yaml,.yml,.csv,.log,.py,.java,.kt,.sql,.pdf,.docx,text/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => { handleChatAttachment(e.target.files?.[0]); e.target.value = ""; }} />
               <textarea
-                value={message}
+                value={message>
                 onChange={e => setMessage(e.target.value)}
                 placeholder="اكتب رسالتك هنا..."
                 rows={1}
