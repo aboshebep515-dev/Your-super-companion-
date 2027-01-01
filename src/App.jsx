@@ -4,7 +4,7 @@ import ReportHub from "./ReportHub.jsx";
 import NotificationCenter from "./NotificationCenter.jsx";
 import {
   Plus, Send, Mic, MoreHorizontal, FolderKanban,
-  CalendarDays, Bell, Settings, Shield, Brain,
+  CalendarDays, Bell, Settings, Shield, Brain, Bot, Users, Cpu,
   Github, HardDrive, Trash2, ArrowRight,
   CheckCircle2, Circle, Save
 } from "lucide-react";
@@ -261,6 +261,7 @@ export default function App() {
 
   const navItems = [
     { id: "vault", label: "خزنتي الشخصية", icon: HardDrive },
+    { id: "agents", label: "الوكلاء", icon: Users },
     { id: "projects", label: "مشروعاتي", icon: FolderKanban },
     { id: "tasks", label: "مهامي ومواعيدي", icon: CalendarDays },
     { id: "alerts", label: "تنبيهاتي", icon: Bell },
@@ -334,19 +335,20 @@ export default function App() {
       <section className="content">
         {section === "chat" && (
           <div className="chat-screen">
-            <div className="welcome">
-              <div className="welcome-symbol">✦</div>
-              <h1>مرحبًا، أنا رفيقك الخارق</h1>
-              <p>اكتب ما تريد إنجازه، وسنرتب العمل خطوة بخطوة.</p>
+            <div className="hero-plaque" dir="rtl">
+              <h1>رفيقك الخارق</h1>
+              <p>مساعدك الذكي</p>
             </div>
 
             <div className="home-orbit-wrap" dir="rtl">
-              <div className="home-orbit-title">مساحتك الذكية</div>
+              <div className="home-orbit-title">مركز التحكم الذكي</div>
               <div className="home-orbit">
-                <button className="orbit-action orbit-vault" onClick={() => setSection("vault")}><span className="orbit-icon"><HardDrive size={25}/></span><strong>خزنتي</strong><small>ملفاتي وأكوادي</small></button>
-                <button className="orbit-action orbit-projects" onClick={() => setSection("projects")}><span className="orbit-icon"><FolderKanban size={25}/></span><strong>مشروعاتي</strong><small>متابعة العمل</small></button>
-                <button className="orbit-action orbit-tasks" onClick={() => setSection("tasks")}><span className="orbit-icon"><CalendarDays size={25}/></span><strong>مهامي</strong><small>خططي ومواعيدي</small></button>
-                <button className="orbit-action orbit-memory" onClick={() => setSection("memory")}><span className="orbit-icon"><Brain size={25}/></span><strong>ذاكرتي</strong><small>ما أطلب حفظه</small></button>
+                <button className="orbit-action orbit-vault" onClick={() => setSection("vault")}><span className="orbit-icon"><HardDrive size={24}/></span><strong>خزنتي</strong></button>
+                <button className="orbit-action orbit-projects" onClick={() => setSection("projects")}><span className="orbit-icon"><FolderKanban size={24}/></span><strong>مشاريعي</strong></button>
+                <button className="orbit-action orbit-tasks" onClick={() => setSection("tasks")}><span className="orbit-icon"><CalendarDays size={24}/></span><strong>المهام</strong></button>
+                <button className="orbit-action orbit-assistant" onClick={() => document.querySelector(".composer textarea")?.focus()}><span className="orbit-icon"><Bot size={24}/></span><strong>مساعد ذكي</strong></button>
+                <button className="orbit-action orbit-agents" onClick={() => setSection("agents")}><span className="orbit-icon"><Users size={24}/></span><strong>الوكلاء</strong></button>
+                <div className="orbit-core" aria-label="مركز الذكاء الاصطناعي"><Cpu size={36}/><strong>AI</strong></div>
               </div>
             </div>
 
@@ -398,6 +400,15 @@ export default function App() {
               لا تُحفظ المعلومات في الذاكرة إلا عندما تطلب ذلك.
             </p>
           </div>
+        )}
+
+        {section === "agents" && (
+          <section className="panel">
+            <SectionTitle title="الوكلاء" />
+            <p className="description">إدارة وربط وكلاء الذكاء الاصطناعي ستكون من هنا. الربط الفعلي لكل وكيل لم يكتمل بعد؛ المحرك المتاح حاليًا يُختار من إعدادات الاتصال.</p>
+            <article className="setting-card"><Bot size={21}/><div><strong>مساعد المحادثة</strong><small>استخدم إعدادات الاتصال لتحديد المحرك المتاح.</small></div></article>
+            <button className="primary-button" onClick={() => setSection("settings")}><Settings size={18}/> إعدادات الاتصال</button>
+          </section>
         )}
 
         {section === "vault" && <Vault />}
