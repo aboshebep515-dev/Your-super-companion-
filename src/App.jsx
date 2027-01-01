@@ -101,7 +101,7 @@ export default function App() {
 
   async function handleChatAttachment(file) {
     if (!file) return;
-    const isText = file.type.startsWith("text/") || /\\.(txt|md|json|js|jsx|ts|tsx|css|html|xml|yaml|yml|csv|log|py|java|kt|sql)$/i.test(file.name);
+    const isText = file.type.startsWith("text/") || /\.(txt|md|json|js|jsx|ts|tsx|css|html|xml|yaml|yml|csv|log|py|java|kt|sql)$/i.test(file.name);
     let extracted = "";
     try {
       if (isText && file.size <= 2 * 1024 * 1024) extracted = await file.text();
@@ -118,7 +118,7 @@ export default function App() {
         return;
       }
       const excerpt = extracted.slice(0, 2800);
-      setMessage(old => (old ? old + "\\n\\n" : "") + "مرفق: " + file.name + "\\nمحتوى الملف:\\n" + excerpt);
+      setMessage(old => (old ? old + "\n\n" : "") + "مرفق: " + file.name + "\nمحتوى الملف:\n" + excerpt);
       setAttachmentName(file.name);
       setConnectionError(extracted.length > 2800 ? "أُرفق النص المستخرج مع الاقتصار على أول 2800 حرف." : "تم استخراج نص الملف وإضافته إلى الرسالة. أرسلها عند الاستعداد.");
     } catch {
@@ -138,7 +138,7 @@ export default function App() {
       recognition.onstart = () => { setVoiceListening(true); setConnectionError("استمع إليك الآن..."); };
       recognition.onresult = event => {
         const transcript = Array.from(event.results || []).map(result => result[0]?.transcript || "").join("");
-        if (transcript) setMessage(old => old ? old.replace(/\\s+$/, "") + " " + transcript : transcript);
+        if (transcript) setMessage(old => old ? old.replace(/\s+$/, "") + " " + transcript : transcript);
       };
       recognition.onerror = event => setConnectionError(event.error === "not-allowed" ? "لم تسمح باستخدام الميكروفون." : "تعذر إتمام الإملاء الصوتي.");
       recognition.onend = () => { setVoiceListening(false); recognitionRef.current = null; };
