@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bell, CheckCircle2, Circle, ClipboardList, Search, Trash2, Plus, ShieldCheck, Download } from "lucide-react";
 import { filterReports, loadReports, saveReports } from "./report-store.js";
 
@@ -13,6 +13,12 @@ export default function ReportHub() {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const clearLocalData = () => { saveReports([]); setReports([]); setError(""); };
+    window.addEventListener("super-companion-clear-local-data", clearLocalData);
+    return () => window.removeEventListener("super-companion-clear-local-data", clearLocalData);
+  }, []);
 
   function persist(next) {
     if (!saveReports(next)) {
