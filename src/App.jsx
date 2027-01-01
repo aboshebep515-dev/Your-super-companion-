@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { extractDocumentText, getDocumentType } from "./vault-indexer.js";
 import Vault from "./Vault.jsx";
 import ReportHub from "./ReportHub.jsx";
 import NotificationCenter from "./NotificationCenter.jsx";
@@ -79,6 +80,10 @@ export default function App() {
   const [provider, setProvider] = useState("auto");
   const [sending, setSending] = useState(false);
   const [connectionError, setConnectionError] = useState("");
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [attachmentName, setAttachmentName] = useState("");
+  const attachmentInputRef = useRef(null);
+  const recognitionRef = useRef(null);
 
   useEffect(() => {
     localStorage.setItem(STORE, JSON.stringify(data));
@@ -92,6 +97,54 @@ export default function App() {
         updatedAt: new Date().toISOString()
       }
     }));
+  }
+
+  async function handleChatAttachment(file) {
+    if (!file) return;
+    const isText = file.type.startsWith("text/") || /\\.(txt|md|json|js|jsx|ts|tsx|css|html|xml|yaml|yml|csv|log|py|java|kt|sql)$/i.test(file.name);
+    let extracted = "";
+    try {
+      if (isText && file.size <= 2 * 1024 * 1024) extracted = await file.text();
+      else if (getDocumentType(file)) {
+        const result = await extractDocumentText(file);
+        extracted = result.text;
+        if (result.warning) setConnectionError(result.warning);
+      } else {
+        setConnectionError("هذا النوع من الملفات لا يمكن إرساله للمحادثة النصية حاليًا. يمكنك حفظه في الخزنة. دعم الصور والصوت والملفات الثنائية يحتاج محركًا متعدد الوسائط.");
+        return;
+      }
+      if (!extracted.trim()) {
+        setConnectionError("لم أستطع استخراج نص من الملف. قد يكون مستندًا مصورًا أو فارغًا.");
+        return;
+      }
+      const excerpt = extracted.slice(0, 2800);
+      setMessage(old => (old ? old + "\\n\\n" : "") + "مرفق: " + file.name + "\\nمحتوى الملف:\\n" + excerpt);
+      setAttachmentName(file.name);
+      setConnectionError(extracted.length > 2800 ? "أُرفق النص المستخرج مع الاقتصار على أول 2800 حرف." : "تم استخراج نص الملف وإضافته إلى الرسالة. أرسلها عند الاستعداد.");
+    } catch {
+      setConnectionError("تعذر قراءة الملف المرفق.");
+    }
+  }
+
+  function toggleVoiceInput() {
+    if (voiceListening) { try { recognitionRef.current?.stop(); } catch {} return; }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) { setConnectionError("الإملاء الصوتي غير مدعوم في هذا المتصفح. استخدم ميكروفون لوحة المفاتيح."); return; }
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "ar-EG";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.onstart = () => { setVoiceListening(true); setConnectionError("استمع إليك الآن..."); };
+      recognition.onresult = event => {
+        const transcript = Array.from(event.results || []).map(result => result[0]?.transcript || "").join("");
+        if (transcript) setMessage(old => old ? old.replace(/\\s+$/, "") + " " + transcript : transcript);
+      };
+      recognition.onerror = event => setConnectionError(event.error === "not-allowed" ? "لم تسمح باستخدام الميكروفون." : "تعذر إتمام الإملاء الصوتي.");
+      recognition.onend = () => { setVoiceListening(false); recognitionRef.current = null; };
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch { setConnectionError("تعذر تشغيل الإملاء الصوتي."); }
   }
 
   async function sendMessage() {
@@ -417,7 +470,7 @@ export default function App() {
               <button
                 className="attach-button"
                 aria-label="إرفاق ملف"
-                onClick={() => alert("سيتم تفعيل إرفاق الملفات في مرحلة ربط الملفات.")}
+                onClick={() => attachmentInputRef.current?.click()}
               >
                 <Plus size={22} />
               </button>
@@ -432,7 +485,7 @@ export default function App() {
               <button
                 className="mic-button"
                 aria-label="الإملاء الصوتي"
-                onClick={() => alert("يمكنك استخدام ميكروفون لوحة مفاتيح الهاتف للإملاء النصي.")}
+                onClick={toggleVoiceInput}\n                title={voiceListening ? "إيقاف الإملاء" : "بدء الإملاء"}
               >
                 <Mic size={20} />
               </button>
@@ -446,7 +499,7 @@ export default function App() {
                 <Send size={19} />
               </button>
             </div>
-            {connectionError && <p className="connection-error" role="alert">{connectionError}</p>}
+            {attachmentName && <p className="privacy-note">المرفق النصي: {attachmentName}</p>}\n            {connectionError && <p className="connection-error" role="alert">{connectionError}</p>}
             <p className="privacy-note">
               لا تُحفظ المعلومات في الذاكرة إلا عندما تطلب ذلك.
             </p>
