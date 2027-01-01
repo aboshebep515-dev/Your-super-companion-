@@ -7,9 +7,9 @@ export function normalizeVaultText(value) {
     .replace(/ـ/g, "")
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ى/g, "ي")
-    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+    .replace(/[^ \p{L}\p{N}]+/gu, " ")
     .trim()
-    .replace(/\\s+/g, " ");
+    .replace(/\s+/g, " ");
 }
 
 export function searchVaultItems(items, query) {
