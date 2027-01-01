@@ -260,12 +260,18 @@ export default function Vault({ workerUrl, accessToken, provider }) {
     const question = query.trim();
     if (!question) { setAiAnswer("اكتب عبارة البحث أولًا."); return; }
     if (!workerUrl?.trim() || !accessToken?.trim()) { setAiAnswer("أدخل رابط الوسيط ورمز الاتصال من الإعدادات أولًا."); return; }
-    const normalizedQuestion = question.toLocaleLowerCase();
+    const searchTerms = question.toLocaleLowerCase().split(/\s+/).filter(term => term.length > 1);
     const matches = items
-      .filter(item => [item.title, item.kind, item.content, item.textContent, item.mime]
-        .some(value => String(value || "").toLocaleLowerCase().includes(normalizedQuestion)))
-      .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 25);
+      .map(item => {
+        const searchable = [item.title, item.kind, item.content, item.textContent, item.mime]
+          .map(value => String(value || "").toLocaleLowerCase()).join(" ");
+        const score = searchTerms.reduce((total, term) => total + (searchable.includes(term) ? 1 : 0), 0);
+        return { item, score };
+      })
+      .filter(result => result.score > 0)
+      .sort((a, b) => b.score - a.score || Number(Boolean(b.item.pinned)) - Number(Boolean(a.item.pinned)) || b.item.createdAt.localeCompare(a.item.createdAt))
+      .slice(0, 25)
+      .map(result => result.item);
     if (!matches.length) {
       setAiAnswer("لم أجد عناصر نصية تطابق عبارة البحث في الخزنة. جرّب كلمات أخرى أو ابحث أولًا في القائمة.");
       return;
@@ -306,7 +312,7 @@ export default function Vault({ workerUrl, accessToken, provider }) {
     <div className="vault-search"><Search size={19}/><input value={query} onChange={e=>{setQuery(e.target.value);setAiAnswer("");}} placeholder="ابحث عن أي شيء في الخزنة..."/><button type="button" className="vault-voice-button" onClick={()=>{if(voiceListening){recognitionRef.current?.stop();setVoiceStatus("تم إيقاف الاستماع.");}else startVoiceSearch();}} aria-label={voiceListening?"إيقاف البحث الصوتي":"بحث صوتي"} title={voiceListening?"إيقاف الاستماع":"بحث صوتي"}>{voiceListening?<MicOff size={20}/>:<Mic size={20}/>}</button></div>{voiceStatus && <p className="vault-voice-status" role="status">{voiceStatus}</p>}
     <button type="button" className="primary-button vault-ai-search-button" onClick={askAiAboutVault} disabled={aiBusy || !query.trim()}>{aiBusy ? "جارٍ سؤال الذكاء الاصطناعي..." : "اسأل الذكاء الاصطناعي عن نتائج الخزنة"}</button>
     {aiAnswer && <div className="vault-ai-answer" role="status"><strong>إجابة المساعد</strong><p>{aiAnswer}</p></div>}
-    <p className="privacy-note">عند الضغط على زر التحليل، تُرسل عبارة البحث ومقتطفات نصية من العناصر المطابقة لها (حتى 25 عنصرًا) إلى محرك الذكاء الاصطناعي عبر وسيطك لتحليلها والإجابة عنها. لا تُرسل الملفات الأصلية.</p>
+    <p className="privacy-note">عند الضغط على زر التحليل، تُرسل عبارة البحث ومقتطفات نصية من العناصر التي تطابق كلمات البحث (حتى 25 عنصرًا) إلى محرك الذكاء الاصطناعي عبر وسيطك لتحليلها والإجابة عنها. لا تُرسل الملفات الأصلية.</p>
     <div className="vault-backup-actions"><button type="button" className="secondary-button" onClick={exportVaultBackup}>تصدير نسخة الخزنة</button><label className="secondary-button">استيراد نسخة الخزنة<input hidden type="file" accept="application/json,.json" onChange={importVaultBackup}/></label></div>
     <div className="vault-actions">
       <button onClick={()=>fileRef.current?.click()}><FilePlus2/>إرسال ملف</button>
