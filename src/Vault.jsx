@@ -66,7 +66,12 @@ export default function Vault({ workerUrl, accessToken, provider }) {
     }
   }
 
-  useEffect(() => { refresh(); return () => { try { recognitionRef.current?.stop(); } catch {} if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current); }; }, []);
+  useEffect(() => {
+    refresh();
+    const clearLocalData = async () => { try { await vaultRequest("readwrite", store => store.clear()); await refresh(); } catch { setError("تعذر مسح الخزنة."); } };
+    window.addEventListener("super-companion-clear-local-data", clearLocalData);
+    return () => { window.removeEventListener("super-companion-clear-local-data", clearLocalData); try { recognitionRef.current?.stop(); } catch {} if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current); };
+  }, []);
 
   function startVoiceSearch() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -267,7 +272,7 @@ export default function Vault({ workerUrl, accessToken, provider }) {
       </article>;})}
     </div>}
     {editing && <div className="vault-modal-backdrop" onClick={()=>setEditing(null)}><section className="vault-modal" onClick={e=>e.stopPropagation()}>
-      <header><strong>{editing.title}</strong><button className="plain-icon" onClick={()=>setEditing(null)}><X/></button></header>
+      <header><input aria-label="عنوان العنصر" value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/><button className="plain-icon" onClick={()=>setEditing(null)}><X/></button></header>
       <textarea className="vault-edit-content" dir={editing.kind==="code"?"ltr":"rtl"} value={editing.content || ""} onChange={e=>setEditing({...editing,content:e.target.value})}/><button className="primary-button" onClick={async()=>{const ok=await saveItem(editing);if(ok)setEditing(null);}}><Save size={17}/> حفظ التعديلات</button>
       <button className="primary-button" onClick={()=>downloadItem(editing)}><Download size={17}/> تنزيل نسخة</button>
     </section></div>}
