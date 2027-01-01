@@ -198,7 +198,7 @@ export default function Vault({ workerUrl, accessToken, provider }) {
     const question = query.trim();
     if (!question) { setAiAnswer("اكتب عبارة البحث أولًا."); return; }
     if (!workerUrl?.trim() || !accessToken?.trim()) { setAiAnswer("أدخل رابط الوسيط ورمز الاتصال من الإعدادات أولًا."); return; }
-    const matches = filtered.slice(0, 25);
+    const matches = [...items].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.createdAt.localeCompare(a.createdAt)).slice(0, 25);
     const context = matches.map(item => {
       const body = String(item.content || item.textContent || "").trim();
       return "العنصر: " + item.title + " (" + item.kind + ")\n" + body.slice(0, 900);
@@ -235,7 +235,7 @@ export default function Vault({ workerUrl, accessToken, provider }) {
     <div className="vault-search"><Search size={19}/><input value={query} onChange={e=>{setQuery(e.target.value);setAiAnswer("");}} placeholder="ابحث عن أي شيء في الخزنة..."/><button type="button" className="vault-voice-button" onClick={()=>{if(voiceListening){recognitionRef.current?.stop();setVoiceStatus("تم إيقاف الاستماع.");}else startVoiceSearch();}} aria-label={voiceListening?"إيقاف البحث الصوتي":"بحث صوتي"} title={voiceListening?"إيقاف الاستماع":"بحث صوتي"}>{voiceListening?<MicOff size={20}/>:<Mic size={20}/>}</button></div>{voiceStatus && <p className="vault-voice-status" role="status">{voiceStatus}</p>}
     <button type="button" className="primary-button vault-ai-search-button" onClick={askAiAboutVault} disabled={aiBusy || !query.trim()}>{aiBusy ? "جارٍ سؤال الذكاء الاصطناعي..." : "اسأل الذكاء الاصطناعي عن نتائج الخزنة"}</button>
     {aiAnswer && <div className="vault-ai-answer" role="status"><strong>إجابة المساعد</strong><p>{aiAnswer}</p></div>}
-    <p className="privacy-note">عند الضغط على زر التحليل، تُرسل عبارة البحث ومقتطفات نصية من النتائج المطابقة إلى محرك الذكاء الاصطناعي عبر وسيطك. لا تُرسل الملفات الأصلية.</p>
+    <p className="privacy-note">عند الضغط على زر التحليل، تُرسل عبارة البحث ومقتطفات نصية من أحدث 25 عنصرًا مفهرسًا في الخزنة إلى محرك الذكاء الاصطناعي عبر وسيطك لإجراء بحث دلالي. لا تُرسل الملفات الأصلية.</p>
     <div className="vault-actions">
       <button onClick={()=>fileRef.current?.click()}><FilePlus2/>إرسال ملف</button>
       <button onClick={()=>imageRef.current?.click()}><Images/>إرسال صور متعددة</button>
