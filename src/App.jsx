@@ -336,6 +336,7 @@ export default function App() {
         {section === "chat" && (
           <div className="chat-screen">
             <div className="hero-plaque" dir="rtl">
+              <img className="hero-logo" src="/companion-logo.jpg" alt="شعار رفيقك الخارق" />
               <h1>رفيقك الخارق</h1>
               <p>مساعدك الذكي</p>
             </div>
