@@ -76,11 +76,13 @@ export default function App() {
   const [projectText, setProjectText] = useState("");
   const [taskText, setTaskText] = useState("");
   const [taskDueDate, setTaskDueDate] = useState("");
-  const [workerUrl, setWorkerUrl] = useState("");
+  const [workerUrl, setWorkerUrl] = useState(() => String(loadData().settings?.workerUrl || ""));
   const [accessToken, setAccessToken] = useState("");
-  const [provider, setProvider] = useState("auto");
+  const [provider, setProvider] = useState(() => String(loadData().settings?.provider || "auto"));
   const [sending, setSending] = useState(false);
   const [connectionError, setConnectionError] = useState("");
+  const [connectionStatus, setConnectionStatus] = useState("");
+  const [checkingConnection, setCheckingConnection] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
   const [attachmentName, setAttachmentName] = useState("");
   const attachmentInputRef = useRef(null);
@@ -90,6 +92,30 @@ export default function App() {
     try { localStorage.setItem(STORE, JSON.stringify(data)); }
     catch { setConnectionError("تعذر حفظ التغييرات محليًا. قد تكون مساحة التخزين ممتلئة."); }
   }, [data]);
+
+  useEffect(() => {
+    setData(old => ({
+      ...old,
+      settings: { ...old.settings, workerUrl: workerUrl.trim(), provider }
+    }));
+  }, [workerUrl, provider]);
+
+  async function testWorkerConnection() {
+    const base = workerUrl.trim().replace(/\\/+$/, "");
+    if (!base) { setConnectionStatus("أدخل رابط الوسيط أولًا."); return; }
+    setCheckingConnection(true);
+    setConnectionStatus("");
+    try {
+      const response = await fetch(base + "/health", { method: "GET", cache: "no-store" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.ok !== true) throw new Error("لم يؤكد الوسيط أنه يعمل.");
+      setConnectionStatus("الوسيط يعمل ويمكن الوصول إليه. هذا الاختبار لا يؤكد أن مفاتيح محركات الذكاء الاصطناعي مضبوطة؛ أرسل رسالة تجريبية للتحقق منها.");
+    } catch {
+      setConnectionStatus("تعذر الوصول إلى الوسيط. راجع الرابط والاتصال وإعدادات CORS.");
+    } finally {
+      setCheckingConnection(false);
+    }
+  }
 
   function updateCheckpoint(text) {
     setData(old => ({
@@ -689,6 +715,10 @@ export default function App() {
               <option value="openrouter">OpenRouter</option>
             </select>
             <p className="privacy-note">تنبيه أمني: لا تضع مفتاح مزود الذكاء الاصطناعي هنا. هذا الحقل مخصص لرمز الوسيط فقط.</p>
+            <button type="button" className="secondary-button" onClick={testWorkerConnection} disabled={checkingConnection}>
+              {checkingConnection ? "جارٍ اختبار الاتصال..." : "اختبار اتصال الوسيط"}
+            </button>
+            {connectionStatus && <p className={connectionStatus.startsWith("الوسيط يعمل") ? "privacy-note" : "connection-error"} role="status">{connectionStatus}</p>}
             <article className="setting-card">
               <Shield size={20} />
               <div>
