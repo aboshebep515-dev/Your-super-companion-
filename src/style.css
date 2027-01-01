@@ -733,3 +733,5 @@ body:before{animation:none!important;opacity:.12}
 
 .project-status-select,.task-date-inline{max-width:132px;min-width:0;padding:7px;border:1px solid #52647d;border-radius:9px;background:#13243a;color:#f3dfaa;font-size:12px}
 .task-card{flex-wrap:wrap}
+
+.report-backup-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.report-import-label{display:flex;align-items:center;justify-content:center;cursor:pointer;padding:10px 14px;border:1px solid #52647d;border-radius:10px;color:#f2d58d;background:#17263a}
