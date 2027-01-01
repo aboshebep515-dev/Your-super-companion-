@@ -101,7 +101,7 @@ export default function App() {
   }, [workerUrl, provider]);
 
   async function testWorkerConnection() {
-    const base = workerUrl.trim().replace(/\\/+$/, "");
+    const base = workerUrl.trim().replace(/\/+$/, "");
     if (!base) { setConnectionStatus("أدخل رابط الوسيط أولًا."); return; }
     setCheckingConnection(true);
     setConnectionStatus("");
