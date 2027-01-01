@@ -493,7 +493,7 @@ export default function App() {
 
               <input ref={attachmentInputRef} type="file" hidden accept=".txt,.md,.json,.js,.jsx,.ts,.tsx,.css,.html,.xml,.yaml,.yml,.csv,.log,.py,.java,.kt,.sql,.pdf,.docx,text/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => { handleChatAttachment(e.target.files?.[0]); e.target.value = ""; }} />
               <textarea
-                value={message>
+                value={message}
                 onChange={e => setMessage(e.target.value)}
                 placeholder="اكتب رسالتك هنا..."
                 rows={1}
@@ -502,7 +502,8 @@ export default function App() {
               <button
                 className="mic-button"
                 aria-label="الإملاء الصوتي"
-                onClick={toggleVoiceInput}\n                title={voiceListening ? "إيقاف الإملاء" : "بدء الإملاء"}
+                onClick={toggleVoiceInput}
+                title={voiceListening ? "إيقاف الإملاء" : "بدء الإملاء"}
               >
                 <Mic size={20} />
               </button>
@@ -516,7 +517,8 @@ export default function App() {
                 <Send size={19} />
               </button>
             </div>
-            {attachmentName && <p className="privacy-note">المرفق النصي: {attachmentName}</p>}\n            {connectionError && <p className="connection-error" role="alert">{connectionError}</p>}
+            {attachmentName && <p className="privacy-note">المرفق النصي: {attachmentName}</p>}
+            {connectionError && <p className="connection-error" role="alert">{connectionError}</p>}
             <p className="privacy-note">
               لا تُحفظ المعلومات في الذاكرة إلا عندما تطلب ذلك.
             </p>
