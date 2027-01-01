@@ -363,6 +363,18 @@ export default function App() {
     localStorage.removeItem(STORE);
     localStorage.removeItem("super_companion_report_inbox_v1");
     window.dispatchEvent(new Event("super-companion-clear-local-data"));
+    try {
+      const request = indexedDB.open("super-companion-vault", 1);
+      request.onsuccess = () => {
+        const db = request.result;
+        if (db.objectStoreNames.contains("items")) {
+          const tx = db.transaction("items", "readwrite");
+          tx.objectStore("items").clear();
+          tx.oncomplete = () => db.close();
+          tx.onerror = () => db.close();
+        } else db.close();
+      };
+    } catch {}
     setSection("chat");
   }
 
@@ -538,7 +550,7 @@ export default function App() {
                 <FolderKanban size={20} />
                 <div>
                   <strong>{project.name}</strong>
-                  <small>{project.status}</small>
+                  <select aria-label="حالة المشروع" className="project-status-select" value={project.status || "قيد العمل"} onChange={e => setData(old => ({ ...old, projects: old.projects.map(p => p.id === project.id ? { ...p, status: e.target.value } : p) }))}><option>قيد العمل</option><option>مكتمل</option><option>متوقف</option></select>
                 </div>
                 <button className="plain-icon" onClick={() => { const name = window.prompt("تعديل اسم المشروع:", project.name); if (name?.trim()) setData(old => ({ ...old, projects: old.projects.map(p => p.id === project.id ? { ...p, name: name.trim() } : p) })); }}>تعديل</button>
                 <button className="plain-icon delete" onClick={() => { if (window.confirm("حذف هذا المشروع؟")) setData(old => ({ ...old, projects: old.projects.filter(p => p.id !== project.id) })); }}>حذف</button>
@@ -571,8 +583,9 @@ export default function App() {
                     : <Circle />}
                 </button>
                 <span className={task.done ? "completed" : ""}>
-                  {task.title}{task.dueDate ? <small className="task-due-date"> · الموعد: {task.dueDate}</small> : null}
+                  {task.title}
                 </span>
+                <input aria-label="موعد المهمة" className="task-date-inline" type="date" value={task.dueDate || ""} onChange={e => setData(old => ({ ...old, tasks: old.tasks.map(t => t.id === task.id ? { ...t, dueDate: e.target.value || null } : t) }))} />
                 <button className="plain-icon" onClick={() => editTask(task)} aria-label="تعديل المهمة">تعديل</button>
                 <button
                   className="plain-icon delete"
