@@ -73,6 +73,7 @@ export default function App() {
   const [memoryText, setMemoryText] = useState("");
   const [projectText, setProjectText] = useState("");
   const [taskText, setTaskText] = useState("");
+  const [taskDueDate, setTaskDueDate] = useState("");
   const [workerUrl, setWorkerUrl] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [provider, setProvider] = useState("auto");
@@ -185,6 +186,7 @@ export default function App() {
         {
           id: crypto.randomUUID(),
           title,
+          dueDate: taskDueDate || null,
           done: false,
           createdAt: new Date().toISOString()
         }
@@ -192,6 +194,7 @@ export default function App() {
     }));
 
     setTaskText("");
+    setTaskDueDate("");
     updateCheckpoint("تمت إضافة مهمة: " + title);
   }
 
@@ -202,6 +205,14 @@ export default function App() {
         task.id === id ? { ...task, done: !task.done } : task
       )
     }));
+  }
+
+  function editTask(task) {
+    const title = window.prompt("تعديل اسم المهمة:", task.title);
+    if (title === null) return;
+    const clean = title.trim();
+    if (!clean) return;
+    setData(old => ({ ...old, tasks: old.tasks.map(item => item.id === task.id ? { ...item, title: clean } : item) }));
   }
 
   function deleteTask(id) {
@@ -230,11 +241,50 @@ export default function App() {
     setMemoryText("");
   }
 
+  function editMemory(item) {
+    const text = window.prompt("تعديل المعلومة المحفوظة:", item.text);
+    if (text === null) return;
+    const clean = text.trim();
+    if (!clean) return;
+    setData(old => ({ ...old, memories: old.memories.map(entry => entry.id === item.id ? { ...entry, text: clean, updatedAt: new Date().toISOString() } : entry) }));
+  }
+
   function deleteMemory(id) {
     setData(old => ({
       ...old,
       memories: old.memories.filter(item => item.id !== id)
     }));
+  }
+
+  function importBackup(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        const source = parsed?.data && typeof parsed.data === "object" ? parsed.data : parsed;
+        if (!source || typeof source !== "object" || Array.isArray(source)) throw new Error("invalid");
+        const next = {
+          ...initialData,
+          projects: Array.isArray(source.projects) ? source.projects : [],
+          tasks: Array.isArray(source.tasks) ? source.tasks : [],
+          memories: Array.isArray(source.memories) ? source.memories : [],
+          messages: Array.isArray(source.messages) ? source.messages.filter(x => x && typeof x.text === "string").map(x => ({ ...x, role: x.role === "assistant" ? "assistant" : "user" })) : [],
+          checkpoint: source.checkpoint && typeof source.checkpoint === "object" ? { ...initialData.checkpoint, ...source.checkpoint } : initialData.checkpoint,
+          settings: source.settings && typeof source.settings === "object" ? { ...initialData.settings, ...source.settings } : initialData.settings
+        };
+        if (!window.confirm("سيتم استبدال بيانات المشاريع والمهام والذاكرة والمحادثة الحالية بمحتوى النسخة. هل أنشأت نسخة احتياطية من بياناتك الحالية؟")) return;
+        setData(next);
+        setSection("chat");
+        setConnectionError("تم استيراد النسخة الاحتياطية إلى ذاكرة التطبيق.");
+      } catch {
+        setConnectionError("ملف النسخة غير صالح أو لا يحتوي على بيانات رفيقك الخارق.");
+      }
+    };
+    reader.onerror = () => setConnectionError("تعذر قراءة ملف النسخة الاحتياطية.");
+    reader.readAsText(file);
   }
 
   function exportBackup() {
@@ -433,6 +483,8 @@ export default function App() {
                   <strong>{project.name}</strong>
                   <small>{project.status}</small>
                 </div>
+                <button className="plain-icon" onClick={() => { const name = window.prompt("تعديل اسم المشروع:", project.name); if (name?.trim()) setData(old => ({ ...old, projects: old.projects.map(p => p.id === project.id ? { ...p, name: name.trim() } : p) })); }}>تعديل</button>
+                <button className="plain-icon delete" onClick={() => { if (window.confirm("حذف هذا المشروع؟")) setData(old => ({ ...old, projects: old.projects.filter(p => p.id !== project.id) })); }}>حذف</button>
               </article>
             ))}
           </section>
@@ -447,6 +499,7 @@ export default function App() {
                 onChange={e => setTaskText(e.target.value)}
                 placeholder="اكتب مهمة جديدة"
               />
+              <input aria-label="موعد المهمة" type="date" value={taskDueDate} onChange={e => setTaskDueDate(e.target.value)} />
               <button onClick={addTask}><Plus size={19} /></button>
             </div>
             {data.tasks.length === 0 && <Empty text="لا توجد مهام مسجلة." />}
@@ -461,8 +514,9 @@ export default function App() {
                     : <Circle />}
                 </button>
                 <span className={task.done ? "completed" : ""}>
-                  {task.title}
+                  {task.title}{task.dueDate ? <small className="task-due-date"> · الموعد: {task.dueDate}</small> : null}
                 </span>
+                <button className="plain-icon" onClick={() => editTask(task)} aria-label="تعديل المهمة">تعديل</button>
                 <button
                   className="plain-icon delete"
                   onClick={() => deleteTask(task.id)}
@@ -493,6 +547,7 @@ export default function App() {
             {data.memories.map(item => (
               <article className="memory-card" key={item.id}>
                 <span>{item.text}</span>
+                <button className="plain-icon" onClick={() => editMemory(item)} aria-label="تعديل المعلومة">تعديل</button>
                 <button
                   className="plain-icon delete"
                   onClick={() => deleteMemory(item.id)}
@@ -568,6 +623,7 @@ export default function App() {
             <button className="primary-button" onClick={exportBackup}>
               <Save size={18} /> تصدير نسخة احتياطية
             </button>
+            <label className="secondary-button backup-import-label">استيراد نسخة احتياطية<input type="file" accept="application/json,.json" hidden onChange={importBackup} /></label>
             <button className="danger-button" onClick={clearAllData}>
               <Trash2 size={18} /> حذف جميع بيانات التطبيق
             </button>
