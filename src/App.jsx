@@ -165,6 +165,7 @@ export default function App() {
     setData(old => ({ ...old, messages: [...old.messages, item] }));
     updateCheckpoint("آخر رسالة أرسلها المستخدم: " + value);
     setMessage("");
+    setAttachmentName("");
     setConnectionError("");
 
     if (!workerUrl.trim() || !accessToken.trim()) {
@@ -316,6 +317,7 @@ export default function App() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+    if (file.size > 15 * 1024 * 1024) { setConnectionError("ملف النسخة أكبر من 15 ميجابايت."); return; }
     const reader = new FileReader();
     reader.onload = () => {
       try {
