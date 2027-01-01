@@ -723,3 +723,10 @@ body:before{animation:none!important;opacity:.12}
 }
 
 .hero-logo{display:block;width:76px;height:76px;object-fit:cover;border-radius:18px;margin:0 auto 8px;border:1px solid #f4d98d;box-shadow:0 0 0 3px #e9c87922,0 0 18px #e9c87955}
+
+.backup-import-label{display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:10px;padding:12px;border:1px solid #52647d;border-radius:12px;color:#f2d58d;background:#17263a}
+.task-due-date{display:block;color:#d8bd78;font-size:11px;margin-top:3px}
+.vault-ai-search-button{width:100%;margin:10px 0}
+.vault-ai-answer{margin:12px 0;padding:14px;border:1px solid #d8b96866;border-radius:14px;background:#132640;color:#f4e5bb;white-space:pre-wrap;line-height:1.7}
+.vault-ai-answer p{margin:8px 0 0;white-space:pre-wrap}
+.vault-modal header input{min-width:0;flex:1;background:#0d1b2d;color:#fff;border:1px solid #60738c;border-radius:8px;padding:8px}
