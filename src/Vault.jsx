@@ -111,6 +111,68 @@ export default function Vault({ workerUrl, accessToken, provider }) {
     }
   }
 
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("تعذر قراءة ملف من الخزنة."));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function exportVaultBackup() {
+    try {
+      const all = await vaultRequest("readonly", store => store.getAll());
+      const totalBytes = (all || []).reduce((sum, item) => sum + Number(item.size || item.blob?.size || 0), 0);
+      if (totalBytes > 25 * 1024 * 1024) {
+        setError("حجم الخزنة أكبر من 25 ميجابايت. نزّل الملفات الكبيرة منفردة لتجنب استهلاك ذاكرة الهاتف.");
+        return;
+      }
+      const records = [];
+      for (const item of all || []) {
+        records.push({ ...item, blobData: item.blob ? await blobToDataUrl(item.blob) : null, blob: undefined });
+      }
+      const backup = { format: "super-companion-vault-backup", version: 1, exportedAt: new Date().toISOString(), items: records };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: "application/json;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = "super-companion-vault-backup.json"; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setError("تم إنشاء نسخة الخزنة الاحتياطية.");
+    } catch { setError("تعذر إنشاء نسخة الخزنة الاحتياطية."); }
+  }
+
+  async function importVaultBackup(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 40 * 1024 * 1024) { setError("ملف النسخة أكبر من 40 ميجابايت؛ لا يمكن استيراده بأمان على الهاتف."); return; }
+    try {
+      const backup = JSON.parse(await file.text());
+      if (backup?.format !== "super-companion-vault-backup" || !Array.isArray(backup.items)) throw new Error("invalid");
+      if (!window.confirm("سيتم استبدال محتويات الخزنة الحالية بعدد " + backup.items.length + " عنصرًا. هل تريد المتابعة؟")) return;
+      const restored = backup.items.map(item => {
+        if (!item || typeof item.id !== "string" || typeof item.title !== "string") throw new Error("invalid item");
+        let blob = null;
+        if (typeof item.blobData === "string" && item.blobData.startsWith("data:")) {
+          const parts = item.blobData.split(",");
+          const mime = parts[0].match(/data:([^;]+)/)?.[1] || item.mime || "application/octet-stream";
+          const binary = atob(parts[1] || "");
+          const bytes = new Uint8Array(binary.length);
+          for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+          blob = new Blob([bytes], { type: mime });
+        }
+        const { blobData, ...record } = item;
+        return { ...record, ...(blob ? { blob } : {}) };
+      });
+      await vaultRequest("readwrite", store => {
+        store.clear();
+        restored.forEach(item => store.put(item));
+      });
+      await refresh();
+      setError("تم استيراد نسخة الخزنة بنجاح.");
+    } catch { setError("ملف نسخة الخزنة غير صالح أو تعذرت قراءته."); }
+  }
+
   async function addFiles(files, forcedKind) {
     const selected = Array.from(files || []);
     for (let index = 0; index < selected.length; index += 1) {
@@ -236,6 +298,7 @@ export default function Vault({ workerUrl, accessToken, provider }) {
     <button type="button" className="primary-button vault-ai-search-button" onClick={askAiAboutVault} disabled={aiBusy || !query.trim()}>{aiBusy ? "جارٍ سؤال الذكاء الاصطناعي..." : "اسأل الذكاء الاصطناعي عن نتائج الخزنة"}</button>
     {aiAnswer && <div className="vault-ai-answer" role="status"><strong>إجابة المساعد</strong><p>{aiAnswer}</p></div>}
     <p className="privacy-note">عند الضغط على زر التحليل، تُرسل عبارة البحث ومقتطفات نصية من أحدث 25 عنصرًا مفهرسًا في الخزنة إلى محرك الذكاء الاصطناعي عبر وسيطك لإجراء بحث دلالي. لا تُرسل الملفات الأصلية.</p>
+    <div className="vault-backup-actions"><button type="button" className="secondary-button" onClick={exportVaultBackup}>تصدير نسخة الخزنة</button><label className="secondary-button">استيراد نسخة الخزنة<input hidden type="file" accept="application/json,.json" onChange={importVaultBackup}/></label></div>
     <div className="vault-actions">
       <button onClick={()=>fileRef.current?.click()}><FilePlus2/>إرسال ملف</button>
       <button onClick={()=>imageRef.current?.click()}><Images/>إرسال صور متعددة</button>
