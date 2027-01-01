@@ -12,7 +12,7 @@ function corsHeaders(request, env) {
     "Content-Type": "application/json; charset=utf-8",
     "Vary": "Origin",
     ...(allowed ? { "Access-Control-Allow-Origin": configured.includes("*") ? "*" : origin } : {}),
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400"
   };
