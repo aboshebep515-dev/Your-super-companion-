@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Bell, CheckCircle2, Circle, ClipboardList, Search, Trash2, Plus, ShieldCheck, Download } from "lucide-react";
-import { filterReports, loadReports, saveReports } from "./report-store.js";
+import { filterReports, loadReports, normalizeReports, saveReports } from "./report-store.js";
 
 const SOURCES = ["ChatGPT", "Claude", "Gemini", "SANA", "Facebook", "Messenger", "WhatsApp", "Telegram", "مصدر آخر"];
 const MAX_REPORT_CHARS = 200000;
@@ -66,6 +66,25 @@ export default function ReportHub() {
     persist(reports.filter(item => item.id !== id));
   }
 
+  function importReports(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        const source = Array.isArray(parsed) ? parsed : parsed?.reports;
+        if (!Array.isArray(source)) throw new Error("invalid");
+        const restored = normalizeReports(source);
+        if (!window.confirm("سيتم استبدال التقارير الحالية بعدد " + restored.length + " تقريرًا من الملف. هل تريد المتابعة؟")) return;
+        persist(restored);
+      } catch { setError("ملف التقارير غير صالح."); }
+    };
+    reader.onerror = () => setError("تعذرت قراءة ملف التقارير.");
+    reader.readAsText(file);
+  }
+
   function exportReports() {
     try {
       const backup = {
@@ -129,7 +148,7 @@ export default function ReportHub() {
           <button className={filter === "new" ? "active" : ""} onClick={() => setFilter("new")}>جديدة ({newCount})</button>
           <button className={filter === "reviewed" ? "active" : ""} onClick={() => setFilter("reviewed")}>تمت مراجعتها ({reports.length - newCount})</button>
         </div>
-        <button className="primary-button report-export-button" onClick={exportReports} disabled={reports.length === 0}><Download size={17}/> تصدير التقارير</button>
+        <div className="report-backup-actions"><button className="primary-button report-export-button" onClick={exportReports} disabled={reports.length === 0}><Download size={17}/> تصدير التقارير</button><label className="secondary-button report-import-label">استيراد التقارير<input type="file" accept="application/json,.json" hidden onChange={importReports}/></label></div>
       </div>
 
       {visible.length === 0 && <div className="empty-state">{reports.length ? "لا توجد نتائج مطابقة." : "لا توجد تقارير محفوظة بعد. يمكنك لصق أول تقرير هنا."}</div>}
