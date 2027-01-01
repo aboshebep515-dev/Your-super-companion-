@@ -462,7 +462,7 @@ export default function App() {
           </section>
         )}
 
-        {section === "vault" && <Vault />}
+        {section === "vault" && <Vault workerUrl={workerUrl} accessToken={accessToken} provider={provider} />}
 
         {section === "projects" && (
           <section className="panel">
