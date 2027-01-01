@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { extractDocumentText, getDocumentType } from "./vault-indexer.js";
+import { searchVaultItems } from "./vault-search.js";
 import { FilePlus2, Code2, NotebookPen, Images, Film, Search, Download, Trash2, X, Save, FolderOpen, Mic, MicOff, Pin } from "lucide-react";
 
 const DB_NAME = "super-companion-vault";
@@ -260,18 +261,7 @@ export default function Vault({ workerUrl, accessToken, provider }) {
     const question = query.trim();
     if (!question) { setAiAnswer("اكتب عبارة البحث أولًا."); return; }
     if (!workerUrl?.trim() || !accessToken?.trim()) { setAiAnswer("أدخل رابط الوسيط ورمز الاتصال من الإعدادات أولًا."); return; }
-    const searchTerms = question.toLocaleLowerCase().split(/\s+/).filter(term => term.length > 1);
-    const matches = items
-      .map(item => {
-        const searchable = [item.title, item.kind, item.content, item.textContent, item.mime]
-          .map(value => String(value || "").toLocaleLowerCase()).join(" ");
-        const score = searchTerms.reduce((total, term) => total + (searchable.includes(term) ? 1 : 0), 0);
-        return { item, score };
-      })
-      .filter(result => result.score > 0)
-      .sort((a, b) => b.score - a.score || Number(Boolean(b.item.pinned)) - Number(Boolean(a.item.pinned)) || b.item.createdAt.localeCompare(a.item.createdAt))
-      .slice(0, 25)
-      .map(result => result.item);
+    const matches = searchVaultItems(items, question).slice(0, 25);
     if (!matches.length) {
       setAiAnswer("لم أجد عناصر نصية تطابق عبارة البحث في الخزنة. جرّب كلمات أخرى أو ابحث أولًا في القائمة.");
       return;
@@ -298,11 +288,7 @@ export default function Vault({ workerUrl, accessToken, provider }) {
     } finally { setAiBusy(false); }
   }
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase();
-    const matches = !q ? items : items.filter(item => [item.title, item.kind, item.content, item.textContent, item.mime].some(value => String(value || "").toLocaleLowerCase().includes(q)));
-    return [...matches].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.createdAt.localeCompare(a.createdAt));
-  }, [items, query]);
+  const filtered = useMemo(() => searchVaultItems(items, query), [items, query]);
 
   const iconFor = kind => kind === "note" ? NotebookPen : kind === "code" ? Code2 : kind === "image" ? Images : kind === "audio" || kind === "video" ? Film : FilePlus2;
   const labelFor = kind => ({ note:"ملاحظة", code:"كود", image:"صورة", audio:"صوت", video:"فيديو", file:"ملف" }[kind] || "ملف");
