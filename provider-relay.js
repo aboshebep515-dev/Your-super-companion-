@@ -70,7 +70,8 @@ export async function relayToProviders(providers, messages, env) {
   const available = {
     openai: !!env.OPENAI_API_KEY,
     gemini: !!env.GEMINI_API_KEY,
-    anthropic: !!env.ANTHROPIC_API_KEY
+    anthropic: !!env.ANTHROPIC_API_KEY,
+    sana: !!env.SANA_API_URL && !!env.SANA_SESSION_TOKEN
   };
   const results = await Promise.all(providers.map(async provider => {
     if (!available[provider]) return { provider, success: false, error: "المزود غير مُعدّ على الخادم." };
