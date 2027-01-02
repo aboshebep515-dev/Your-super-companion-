@@ -75,7 +75,7 @@ export default function App() {
   const [taskText, setTaskText] = useState("");
   const [workerUrl, setWorkerUrl] = useState("");
   const [accessToken, setAccessToken] = useState("");
-  const [provider, setProvider] = useState("auto");
+  const [selectedProviders, setSelectedProviders] = useState(["openai", "gemini", "anthropic"]);
   const [sending, setSending] = useState(false);
   const [connectionError, setConnectionError] = useState("");
 
@@ -96,56 +96,47 @@ export default function App() {
   async function sendMessage() {
     const value = message.trim();
     if (!value || sending) return;
-
-    const item = {
-      id: crypto.randomUUID(),
-      role: "user",
-      text: value,
-      createdAt: new Date().toISOString()
-    };
-
+    if (!selectedProviders.length) {
+      setConnectionError("اختر خدمة ذكاء اصطناعي واحدة على الأقل من الإعدادات.");
+      return;
+    }
+    const item = { id: crypto.randomUUID(), role: "user", text: value, createdAt: new Date().toISOString() };
     const nextMessages = [...data.messages, item];
     setData(old => ({ ...old, messages: [...old.messages, item] }));
     updateCheckpoint("آخر رسالة أرسلها المستخدم: " + value);
     setMessage("");
     setConnectionError("");
-
     if (!workerUrl.trim() || !accessToken.trim()) {
       setConnectionError("أدخل رابط الوسيط ورمز الاتصال من الإعدادات أولًا. رسالتك محفوظة ولم تُرسل.");
       return;
     }
-
     setSending(true);
     try {
-      const response = await fetch(workerUrl.trim().replace(/\/+$/, "") + "/chat", {
+      const response = await fetch(workerUrl.trim().replace(/\\/+$/, "") + "/consult", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + accessToken.trim()
-        },
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + accessToken.trim() },
         body: JSON.stringify({
-          provider,
+          providers: selectedProviders,
           messages: nextMessages.slice(-20).map(entry => ({
             role: entry.role === "assistant" ? "assistant" : "user",
             content: entry.text
           }))
         })
       });
-
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.success || !result.reply) {
-        throw new Error(result.error || "تعذر الحصول على رد من الوسيط.");
+      if (!response.ok || !Array.isArray(result.results)) throw new Error(result.error || "تعذر الحصول على تقارير الخدمات.");
+      const successful = result.results.filter(entry => entry.success && entry.reply);
+      const failed = result.results.filter(entry => !entry.success);
+      if (successful.length) {
+        const replies = successful.map(entry => ({
+          id: crypto.randomUUID(), role: "assistant", text: entry.reply,
+          provider: entry.provider, createdAt: new Date().toISOString()
+        }));
+        setData(old => ({ ...old, messages: [...old.messages, ...replies] }));
+        updateCheckpoint("وصلت تقارير من: " + successful.map(entry => entry.provider).join("، "));
       }
-
-      const reply = {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        text: result.reply,
-        provider: result.provider,
-        createdAt: new Date().toISOString()
-      };
-      setData(old => ({ ...old, messages: [...old.messages, reply] }));
-      updateCheckpoint("آخر رد وصل من " + result.provider);
+      if (failed.length) setConnectionError("تعذر الحصول على رد من: " + failed.map(entry => entry.provider + " (" + entry.error + ")").join("، "));
+      if (!successful.length && !failed.length) setConnectionError("لم تصل أي تقارير من الخدمات المختارة.");
     } catch (error) {
       setConnectionError(error.message || "فشل الاتصال. تحقق من الشبكة وإعدادات الوسيط.");
     } finally {
@@ -538,15 +529,22 @@ export default function App() {
             <input className="connection-input" type="url" value={workerUrl} onChange={e => setWorkerUrl(e.target.value)} placeholder="https://your-worker.example.workers.dev" />
             <label className="field-label">رمز الاتصال</label>
             <input className="connection-input" type="password" autoComplete="off" value={accessToken} onChange={e => setAccessToken(e.target.value)} placeholder="أدخل الرمز يدويًا" />
-            <label className="field-label">محرك الذكاء الاصطناعي</label>
-            <select className="connection-input" value={provider} onChange={e => setProvider(e.target.value)}>
-              <option value="auto">تلقائي – التبديل بين المتاح</option>
-              <option value="groq">Groq</option>
-              <option value="gemini">Gemini</option>
-              <option value="openrouter">OpenRouter</option>
-              <option value="openai">ChatGPT (OpenAI)</option>
-              <option value="anthropic">Claude (Anthropic)</option>
-            </select>
+            <label className="field-label">الخدمات التي تريد أن يرسل لها رفيقك الطلب</label>
+            <div className="provider-options">
+              {[
+                { id: "openai", label: "ChatGPT" },
+                { id: "gemini", label: "Gemini" },
+                { id: "anthropic", label: "Claude" }
+              ].map(item => (
+                <label className="provider-option" key={item.id}>
+                  <input type="checkbox" checked={selectedProviders.includes(item.id)}
+                    onChange={e => setSelectedProviders(old => e.target.checked
+                      ? [...old, item.id] : old.filter(id => id !== item.id))} />
+                  <span>{item.label}</span>
+                </label>
+              ))}
+            </div>
+            <p className="privacy-note">يرسل رفيقك الطلب لكل خدمة تختارها بصورة مستقلة، ثم يعرض كل تقرير باسم مصدره. لا يرسل رد خدمة إلى خدمة أخرى.</p>
             <p className="privacy-note">تنبيه أمني: لا تضع مفتاح مزود الذكاء الاصطناعي هنا. هذا الحقل مخصص لرمز الوسيط فقط.</p>
             <article className="setting-card">
               <Shield size={20} />
