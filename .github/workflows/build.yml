@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - "phase1/**"
+      - "agents/**"
   pull_request:
     branches:
       - main
