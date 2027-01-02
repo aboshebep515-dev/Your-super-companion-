@@ -152,3 +152,28 @@ test("Claude provider uses the Anthropic key in its dedicated header", async () 
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("agent collaboration endpoint requires the app bearer token", async () => {
+  const response = await worker.fetch(request("/agents/collaborate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "حلل المهمة" }] })
+  }), env);
+  assert.equal(response.status, 401);
+});
+
+test("agent collaboration endpoint reports missing server-side provider keys", async () => {
+  const response = await worker.fetch(request("/agents/collaborate", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ messages: [{ role: "user", content: "حلل المهمة" }] })
+  }), { APP_ACCESS_TOKEN: token });
+  assert.equal(response.status, 503);
+  const result = await response.json();
+  assert.equal(result.status, "needs_configuration");
+  assert.deepEqual(result.missing, ["OPENAI_API_KEY", "ANTHROPIC_API_KEY"]);
+});
