@@ -68,3 +68,12 @@ test("unknown, duplicate, empty, and excessive provider selections are rejected"
     assert.equal(result.status, "invalid_providers");
   }
 });
+
+test("SANA requires an HTTPS /api/chat endpoint and a server session token", async () => {
+  const http = await relayToProviders(["sana"], [{ role: "user", content: "test" }], {
+    SANA_API_URL: "http://sana.example/api/chat",
+    SANA_SESSION_TOKEN: "session"
+  });
+  assert.equal(http.success, false);
+  assert.equal(http.results[0].error, "المزود غير مُعدّ على الخادم.");
+});
