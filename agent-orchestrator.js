@@ -52,6 +52,19 @@ async function callClaude(messages, env, signal) {
  * SANA is intentionally not called until its authenticated API contract is known.
  */
 export async function runAgentCollaboration({ task, history = [] }, env) {
+  if (typeof task !== "string" || !task.trim() || task.trim().length > 4000) {
+    return { success: false, status: "invalid_task" };
+  }
+  if (!Array.isArray(history) || history.length > 19) {
+    return { success: false, status: "invalid_history" };
+  }
+  if (history.some(item =>
+    !item || !["user", "assistant"].includes(item.role) ||
+    typeof item.content !== "string" || !item.content.trim() || item.content.length > 4000
+  )) {
+    return { success: false, status: "invalid_history" };
+  }
+  task = task.trim();
   if (!env.OPENAI_API_KEY || !env.ANTHROPIC_API_KEY) {
     return {
       success: false,
