@@ -79,7 +79,7 @@ export default function App() {
   const [taskText, setTaskText] = useState("");
   const [workerUrl, setWorkerUrl] = useState("");
   const [accessToken, setAccessToken] = useState("");
-  const [selectedProviders, setSelectedProviders] = useState(["openai", "gemini", "anthropic"]);
+  const [selectedProviders, setSelectedProviders] = useState(["openai", "gemini", "anthropic", "sana"]);
   const [sending, setSending] = useState(false);
   const [connectionError, setConnectionError] = useState("");
 
