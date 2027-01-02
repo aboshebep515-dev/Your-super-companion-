@@ -1,3 +1,5 @@
+import { runAgentCollaboration } from "./agent-orchestrator.js";
+
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_BODY_BYTES = 64 * 1024;
@@ -35,7 +37,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ ok: true, service: "super-companion-worker", version: "1.1.0" });
     }
-    if (request.method !== "POST" || url.pathname !== "/chat") {
+    if (request.method !== "POST" || !["/chat", "/agents/collaborate"].includes(url.pathname)) {
       return json({ error: "المسار أو طريقة الطلب غير مدعومين." }, 404);
     }
 
@@ -107,6 +109,20 @@ export default {
       const secretPattern = /(password|passwd|api[_-]?key|secret[_-]?key|access[_-]?token)\s*[:=]/i;
       if (messages.some(m => secretPattern.test(m.content))) {
         return json({ error: "يبدو أن الرسالة تحتوي على بيانات سرية. احذفها قبل الإرسال." }, 400);
+      }
+
+      if (url.pathname === "/agents/collaborate") {
+        const task = [...messages].reverse().find(message => message.role === "user")?.content || "";
+        if (!task) return json({ error: "اكتب المهمة أولًا." }, 400);
+        const collaboration = await runAgentCollaboration({
+          task,
+          history: messages.slice(0, -1)
+        }, env);
+        if (!collaboration.success) {
+          const status = collaboration.status === "needs_configuration" ? 503 : 502;
+          return json(collaboration, status);
+        }
+        return json(collaboration);
       }
 
       const systemPrompt = "أنت رفيقك الخارق، مساعد شخصي ذكي. أجب بالعربية عندما يكتب المستخدم بالعربية. كن دقيقًا، ولا تدّع تنفيذ إجراء لم تنفذه.";
