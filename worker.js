@@ -1,4 +1,5 @@
 import { runAgentCollaboration } from "./agent-orchestrator.js";
+import { relayToProviders } from "./provider-relay.js";
 
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 4000;
@@ -37,7 +38,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ ok: true, service: "super-companion-worker", version: "1.1.0" });
     }
-    if (request.method !== "POST" || !["/chat", "/agents/collaborate"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/chat", "/consult", "/agents/collaborate"].includes(url.pathname)) {
       return json({ error: "المسار أو طريقة الطلب غير مدعومين." }, 404);
     }
 
@@ -109,6 +110,15 @@ export default {
       const secretPattern = /(password|passwd|api[_-]?key|secret[_-]?key|access[_-]?token)\s*[:=]/i;
       if (messages.some(m => secretPattern.test(m.content))) {
         return json({ error: "يبدو أن الرسالة تحتوي على بيانات سرية. احذفها قبل الإرسال." }, 400);
+      }
+
+      if (url.pathname === "/consult") {
+        const providers = body.providers;
+        const consultation = await relayToProviders(providers, messages, env);
+        if (consultation.status === "invalid_providers") {
+          return json({ error: "اختر خدمة واحدة إلى ثلاث خدمات من القائمة المدعومة." }, 400);
+        }
+        return json(consultation, consultation.success ? 200 : 502);
       }
 
       if (url.pathname === "/agents/collaborate") {
