@@ -48,3 +48,32 @@ test("collaboration reports missing provider configuration without calling exter
   assert.equal(result.status, "needs_configuration");
   assert.deepEqual(result.missing, ["ANTHROPIC_API_KEY"]);
 });
+
+
+test("collaboration rejects malformed tasks and shared context", async () => {
+  const empty = await runAgentCollaboration({ task: "   " }, env);
+  assert.equal(empty.status, "invalid_task");
+  const oversized = await runAgentCollaboration({ task: "x".repeat(4001) }, env);
+  assert.equal(oversized.status, "invalid_task");
+  const badHistory = await runAgentCollaboration({
+    task: "مهمة",
+    history: [{ role: "system", content: "not allowed" }]
+  }, env);
+  assert.equal(badHistory.status, "invalid_history");
+});
+
+test("provider failures return a generic error without leaking provider details", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { message: "private upstream diagnostic and secret detail" }
+  }), { status: 401, headers: { "Content-Type": "application/json" } });
+  try {
+    const result = await runAgentCollaboration({ task: "اختبر" }, env);
+    assert.equal(result.success, false);
+    assert.equal(result.status, "provider_error");
+    assert.equal(JSON.stringify(result).includes("private upstream diagnostic"), false);
+    assert.equal(JSON.stringify(result).includes("secret detail"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
