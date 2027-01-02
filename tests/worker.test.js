@@ -195,3 +195,22 @@ test("agent collaboration requires the final message to be the user task", async
   }), env);
   assert.equal(response.status, 400);
 });
+
+
+test("independent consultation endpoint requires the app bearer token", async () => {
+  const response = await worker.fetch(request("/consult", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ providers: ["openai"], messages: [{ role: "user", content: "اختبار" }] })
+  }), env);
+  assert.equal(response.status, 401);
+});
+
+test("independent consultation rejects unsupported provider selection", async () => {
+  const response = await worker.fetch(request("/consult", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ providers: ["sana"], messages: [{ role: "user", content: "اختبار" }] })
+  }), env);
+  assert.equal(response.status, 400);
+});
