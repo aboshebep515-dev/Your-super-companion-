@@ -1,6 +1,6 @@
-# Legacy agent-collaboration experiment (not active)
+# Removed agent-team experiment
 
-This file documents an earlier experiment in agent-to-agent collaboration. It is **not part of the active Rafiq workflow**.
+An earlier development experiment chained ChatGPT and Claude as collaborating agents. That design did not match the intended purpose of Rafiq and has been removed from the active branch, including its endpoint and implementation.
 
 The active product behavior is documented in [independent-provider-relay.md](./independent-provider-relay.md):
 - Rafiq sends the user's request independently to each selected AI service.
@@ -8,5 +8,3 @@ The active product behavior is documented in [independent-provider-relay.md](./i
 - Rafiq presents the reports to the user.
 - The user decides whether to approve, stop, or request a change.
 - No AI service delegates tasks to another service, and no external action is executed without the user's explicit approval.
-
-The old implementation source is retained in the branch as historical work, but its API route is no longer exposed by `worker.js` and the app does not call it.
