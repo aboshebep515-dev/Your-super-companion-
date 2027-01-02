@@ -1,7 +1,7 @@
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_BODY_BYTES = 64 * 1024;
-const ALLOWED_PROVIDERS = new Set(["auto", "groq", "gemini", "openrouter"]);
+const ALLOWED_PROVIDERS = new Set(["auto", "groq", "gemini", "openrouter", "openai", "anthropic"]);
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
@@ -113,10 +113,12 @@ export default {
       const available = {
         groq: !!env.GROQ_API_KEY,
         gemini: !!env.GEMINI_API_KEY,
-        openrouter: !!env.OPENROUTER_API_KEY
+        openrouter: !!env.OPENROUTER_API_KEY,
+        openai: !!env.OPENAI_API_KEY,
+        anthropic: !!env.ANTHROPIC_API_KEY
       };
       const order = provider === "auto"
-        ? ["groq", "gemini", "openrouter"].filter(name => available[name])
+        ? ["groq", "gemini", "openrouter", "openai", "anthropic"].filter(name => available[name])
         : available[provider] ? [provider] : [];
 
       if (!order.length) return json({ error: "المزود المختار غير مجهز بمفتاح على الخادم." }, 503);
@@ -129,28 +131,54 @@ export default {
           let response;
           let data;
           try {
-            if (selected === "groq" || selected === "openrouter") {
-              const isGroq = selected === "groq";
-              response = await fetch(
-                isGroq ? "https://api.groq.com/openai/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions",
-                {
-                  method: "POST",
-                  signal: controller.signal,
-                  headers: {
-                    "Authorization": `Bearer ${isGroq ? env.GROQ_API_KEY : env.OPENROUTER_API_KEY}`,
-                    "Content-Type": "application/json",
-                    ...(isGroq ? {} : { "HTTP-Referer": "https://supercompanion.app", "X-Title": "Your Super Companion" })
-                  },
-                  body: JSON.stringify({
-                    model: isGroq ? (env.GROQ_MODEL || "llama-3.3-70b-versatile") : (env.OPENROUTER_MODEL || "openrouter/free"),
-                    messages: [{ role: "system", content: systemPrompt }, ...messages],
-                    temperature: 0.5
-                  })
-                }
-              );
+            if (["groq", "openrouter", "openai"].includes(selected)) {
+              const endpoint = selected === "groq"
+                ? "https://api.groq.com/openai/v1/chat/completions"
+                : selected === "openrouter"
+                  ? "https://openrouter.ai/api/v1/chat/completions"
+                  : "https://api.openai.com/v1/chat/completions";
+              const apiKey = selected === "groq" ? env.GROQ_API_KEY
+                : selected === "openrouter" ? env.OPENROUTER_API_KEY : env.OPENAI_API_KEY;
+              const model = selected === "groq" ? (env.GROQ_MODEL || "llama-3.3-70b-versatile")
+                : selected === "openrouter" ? (env.OPENROUTER_MODEL || "openrouter/free")
+                : (env.OPENAI_MODEL || "gpt-4o-mini");
+              response = await fetch(endpoint, {
+                method: "POST",
+                signal: controller.signal,
+                headers: {
+                  "Authorization": "Bearer " + apiKey,
+                  "Content-Type": "application/json",
+                  ...(selected === "openrouter" ? { "HTTP-Referer": "https://supercompanion.app", "X-Title": "Your Super Companion" } : {})
+                },
+                body: JSON.stringify({
+                  model,
+                  messages: [{ role: "system", content: systemPrompt }, ...messages],
+                  temperature: 0.5
+                })
+              });
               data = await response.json();
-              if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
+              if (!response.ok) throw new Error(data.error?.message || ("HTTP " + response.status));
               const reply = data.choices?.[0]?.message?.content?.trim();
+              if (reply) return json({ success: true, reply, provider: selected });
+            } else if (selected === "anthropic") {
+              response = await fetch("https://api.anthropic.com/v1/messages", {
+                method: "POST",
+                signal: controller.signal,
+                headers: {
+                  "x-api-key": env.ANTHROPIC_API_KEY,
+                  "anthropic-version": "2023-06-01",
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  model: env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest",
+                  max_tokens: 2048,
+                  system: systemPrompt,
+                  messages: messages.map(m => ({ role: m.role, content: m.content }))
+                })
+              });
+              data = await response.json();
+              if (!response.ok) throw new Error(data.error?.message || ("HTTP " + response.status));
+              const reply = data.content?.filter(part => part.type === "text").map(part => part.text).join("\n").trim();
               if (reply) return json({ success: true, reply, provider: selected });
             } else {
               const model = env.GEMINI_MODEL || "gemini-2.5-flash";
