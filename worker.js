@@ -112,10 +112,12 @@ export default {
       }
 
       if (url.pathname === "/agents/collaborate") {
-        const task = [...messages].reverse().find(message => message.role === "user")?.content || "";
-        if (!task) return json({ error: "اكتب المهمة أولًا." }, 400);
+        const lastMessage = messages[messages.length - 1];
+        if (lastMessage.role !== "user") {
+          return json({ error: "يجب أن تكون آخر رسالة هي المهمة المطلوب تنفيذها." }, 400);
+        }
         const collaboration = await runAgentCollaboration({
-          task,
+          task: lastMessage.content,
           history: messages.slice(0, -1)
         }, env);
         if (!collaboration.success) {
