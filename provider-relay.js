@@ -1,4 +1,4 @@
-const PROVIDERS = new Set(["openai", "gemini", "anthropic"]);
+const PROVIDERS = new Set(["openai", "gemini", "anthropic", "sana"]);
 const TIMEOUT_MS = 45000;
 
 async function requestJson(url, options, signal) {
@@ -20,6 +20,21 @@ async function ask(provider, messages, env) {
         body: JSON.stringify({ model: env.OPENAI_MODEL || "gpt-4o-mini", messages: [{ role: "system", content: system }, ...messages], temperature: 0.5 })
       }, controller.signal);
       const reply = data.choices?.[0]?.message?.content?.trim();
+      if (!reply) throw new Error("empty");
+      return reply;
+    }
+    if (provider === "sana") {
+      const lastUser = [...messages].reverse().find(m => m.role === "user");
+      if (!lastUser) throw new Error("empty");
+      const history = messages.slice(0, messages.lastIndexOf(lastUser)).map(m => ({
+        role: m.role, text: m.content
+      }));
+      const data = await requestJson(env.SANA_API_URL, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + env.SANA_SESSION_TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: lastUser.content, history, style: "balanced" })
+      }, controller.signal);
+      const reply = String(data.answer || "").trim();
       if (!reply) throw new Error("empty");
       return reply;
     }
@@ -48,7 +63,7 @@ async function ask(provider, messages, env) {
 }
 
 export async function relayToProviders(providers, messages, env) {
-  if (!Array.isArray(providers) || !providers.length || providers.length > 3 ||
+  if (!Array.isArray(providers) || !providers.length || providers.length > 4 ||
       providers.some(p => !PROVIDERS.has(p)) || new Set(providers).size !== providers.length) {
     return { success: false, status: "invalid_providers" };
   }
