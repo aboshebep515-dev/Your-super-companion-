@@ -544,6 +544,8 @@ export default function App() {
               <option value="groq">Groq</option>
               <option value="gemini">Gemini</option>
               <option value="openrouter">OpenRouter</option>
+              <option value="openai">ChatGPT (OpenAI)</option>
+              <option value="anthropic">Claude (Anthropic)</option>
             </select>
             <p className="privacy-note">تنبيه أمني: لا تضع مفتاح مزود الذكاء الاصطناعي هنا. هذا الحقل مخصص لرمز الوسيط فقط.</p>
             <article className="setting-card">
