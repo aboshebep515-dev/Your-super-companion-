@@ -36,4 +36,4 @@ Do not put SANA's owner login key, session token, or any provider key in the mob
 
 ## Legacy endpoint
 
-`/agents/collaborate` remains temporarily for backward compatibility and tests, but the app's chat UI does not call it. It is not the product's operating model and should not be wired back into the chat UI.
+`/agents/collaborate` is not exposed by the current worker and returns 404. It is a retired legacy route and must not be wired back into the chat UI.
