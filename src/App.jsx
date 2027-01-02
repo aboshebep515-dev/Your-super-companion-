@@ -534,7 +534,7 @@ export default function App() {
               {[
                 { id: "openai", label: "ChatGPT" },
                 { id: "gemini", label: "Gemini" },
-                { id: "anthropic", label: "Claude" }
+                { id: "anthropic", label: "Claude" },\n                { id: "sana", label: "سَنا AI" }
               ].map(item => (
                 <label className="provider-option" key={item.id}>
                   <input type="checkbox" checked={selectedProviders.includes(item.id)}
