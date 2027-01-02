@@ -171,3 +171,16 @@ test("independent consultation rejects unsupported provider selection", async ()
   }), env);
   assert.equal(response.status, 400);
 });
+
+test("consult returns individual unavailable-provider reports without hiding the result list", async () => {
+  const response = await worker.fetch(request("/consult", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ providers: ["sana"], messages: [{ role: "user", content: "اختبار" }] })
+  }), { APP_ACCESS_TOKEN: token });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.success, false);
+  assert.equal(result.results[0].provider, "sana");
+  assert.equal(result.results[0].success, false);
+});
