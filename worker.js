@@ -117,7 +117,7 @@ export default {
         if (consultation.status === "invalid_providers") {
           return json({ error: "اختر خدمة واحدة إلى ثلاث خدمات من القائمة المدعومة." }, 400);
         }
-        return json(consultation, consultation.success ? 200 : 502);
+        return json(consultation);
       }
 
       const systemPrompt = "أنت رفيقك الخارق، مساعد شخصي ذكي. أجب بالعربية عندما يكتب المستخدم بالعربية. كن دقيقًا، ولا تدّع تنفيذ إجراء لم تنفذه.";
