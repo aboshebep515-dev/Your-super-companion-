@@ -112,7 +112,7 @@ export default function App() {
     }
     setSending(true);
     try {
-      const response = await fetch(workerUrl.trim().replace(/\\/+$/, "") + "/consult", {
+      const response = await fetch(workerUrl.trim().replace(/\/+$/, "") + "/consult", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + accessToken.trim() },
         body: JSON.stringify({
