@@ -1,6 +1,16 @@
 const PROVIDERS = new Set(["openai", "gemini", "anthropic", "sana"]);
 const TIMEOUT_MS = 45000;
 
+function validSanaEndpoint(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.pathname.endsWith("/api/chat") &&
+      !url.username && !url.password && !url.search && !url.hash;
+  } catch {
+    return false;
+  }
+}
+
 async function requestJson(url, options, signal) {
   const response = await fetch(url, { ...options, signal });
   const data = await response.json();
@@ -71,7 +81,7 @@ export async function relayToProviders(providers, messages, env) {
     openai: !!env.OPENAI_API_KEY,
     gemini: !!env.GEMINI_API_KEY,
     anthropic: !!env.ANTHROPIC_API_KEY,
-    sana: !!env.SANA_API_URL && !!env.SANA_SESSION_TOKEN
+    sana: validSanaEndpoint(env.SANA_API_URL) && !!env.SANA_SESSION_TOKEN
   };
   const results = await Promise.all(providers.map(async provider => {
     if (!available[provider]) return { provider, success: false, error: "المزود غير مُعدّ على الخادم." };
