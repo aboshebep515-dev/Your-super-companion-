@@ -11,6 +11,10 @@ import {
 
 const STORE = "super_companion_data_v1";
 
+function providerLabel(id) {
+  return ({ openai: "ChatGPT", gemini: "Gemini", anthropic: "Claude", sana: "سَنا AI" })[id] || id;
+}
+
 const initialData = {
   projects: [],
   tasks: [],
@@ -135,7 +139,7 @@ export default function App() {
         setData(old => ({ ...old, messages: [...old.messages, ...replies] }));
         updateCheckpoint("وصلت تقارير من: " + successful.map(entry => entry.provider).join("، "));
       }
-      if (failed.length) setConnectionError("تعذر الحصول على رد من: " + failed.map(entry => entry.provider + " (" + entry.error + ")").join("، "));
+      if (failed.length) setConnectionError("تعذر الحصول على رد من: " + failed.map(entry => providerLabel(entry.provider) + " (" + entry.error + ")").join("، "));
       if (!successful.length && !failed.length) setConnectionError("لم تصل أي تقارير من الخدمات المختارة.");
     } catch (error) {
       setConnectionError(error.message || "فشل الاتصال. تحقق من الشبكة وإعدادات الوسيط.");
@@ -345,7 +349,7 @@ export default function App() {
               {data.messages.map(item => (
                 <div className={item.role === "assistant" ? "assistant-message" : "user-message"} key={item.id}>
                   {item.text}
-                  {item.provider && <small className="provider-label">الرد عبر {item.provider}</small>}
+                  {item.provider && <small className="provider-label">الرد عبر {providerLabel(item.provider)}</small>}
                 </div>
               ))}
               {sending && <div className="assistant-message">رفيقك الخارق يفكر الآن...</div>}
