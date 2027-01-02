@@ -38,3 +38,8 @@ The endpoint never accepts provider keys from the client. It reuses the worker's
 SANA is not called by this endpoint yet. Its project is separate, and no authenticated SANA API contract (endpoint, request schema, response schema, and service authentication) has been verified. Do not configure a guessed URL. Once that contract is supplied, SANA can be added as another orchestrated participant without changing the UI.
 
 This endpoint is backend-only for now. The current app chat screen still uses `POST /chat`; UI wiring is intentionally deferred.
+
+
+## Request validation
+
+The final item in `messages` must be the user's task. Earlier context is limited to the most recent eight validated user/assistant messages. Each message is bounded by the worker's 4,000-character limit, and the request body is capped at 64 KiB. Malformed tasks or context are rejected before provider calls. Provider diagnostics are not returned to the client.
