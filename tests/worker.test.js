@@ -210,7 +210,7 @@ test("independent consultation rejects unsupported provider selection", async ()
   const response = await worker.fetch(request("/consult", {
     method: "POST",
     headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify({ providers: ["sana"], messages: [{ role: "user", content: "اختبار" }] })
+    body: JSON.stringify({ providers: ["unknown-provider"], messages: [{ role: "user", content: "اختبار" }] })
   }), env);
   assert.equal(response.status, 400);
 });
