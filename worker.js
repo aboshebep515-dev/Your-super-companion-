@@ -1,4 +1,3 @@
-import { runAgentCollaboration } from "./agent-orchestrator.js";
 import { relayToProviders } from "./provider-relay.js";
 
 const MAX_MESSAGES = 20;
@@ -38,7 +37,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ ok: true, service: "super-companion-worker", version: "1.1.0" });
     }
-    if (request.method !== "POST" || !["/chat", "/consult", "/agents/collaborate"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/chat", "/consult"].includes(url.pathname)) {
       return json({ error: "المسار أو طريقة الطلب غير مدعومين." }, 404);
     }
 
@@ -119,22 +118,6 @@ export default {
           return json({ error: "اختر خدمة واحدة إلى ثلاث خدمات من القائمة المدعومة." }, 400);
         }
         return json(consultation, consultation.success ? 200 : 502);
-      }
-
-      if (url.pathname === "/agents/collaborate") {
-        const lastMessage = messages[messages.length - 1];
-        if (lastMessage.role !== "user") {
-          return json({ error: "يجب أن تكون آخر رسالة هي المهمة المطلوب تنفيذها." }, 400);
-        }
-        const collaboration = await runAgentCollaboration({
-          task: lastMessage.content,
-          history: messages.slice(0, -1)
-        }, env);
-        if (!collaboration.success) {
-          const status = collaboration.status === "needs_configuration" ? 503 : 502;
-          return json(collaboration, status);
-        }
-        return json(collaboration);
       }
 
       const systemPrompt = "أنت رفيقك الخارق، مساعد شخصي ذكي. أجب بالعربية عندما يكتب المستخدم بالعربية. كن دقيقًا، ولا تدّع تنفيذ إجراء لم تنفذه.";
